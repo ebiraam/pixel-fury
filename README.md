@@ -19,7 +19,9 @@ A one-on-one fighting game for the browser, in pixel art like the arcade classic
 
 ## Play
 
-Click **Code > Download ZIP** on this page, unzip it and open `index.html` in a modern browser. There is nothing to install.
+**[Play in your browser](https://ebiraam.github.io/pixel-fury/)**
+
+To keep your own copy, click **Code > Download ZIP** on this page, unzip it and open `index.html` in a modern browser. There is nothing to install.
 
 ## Controls
 
