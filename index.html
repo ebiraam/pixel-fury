@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel Fury</title>
+<meta name="claude:search" content="A pixel art one-on-one fighting game in the style of early 1990s arcade fighters such as Street Fighter. Pick one of four fighters, Kaito, Zara, Bruno or Volt, and use punches, kicks, a block button, throws, named combos, special moves and supers. Play an arcade run against the computer, two players on one keyboard, or practice combos in training. Works with keyboard, game controller and touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600&display=swap">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0c0714; overflow: hidden; font: bold 15px/1 "Barlow Condensed", "Arial Narrow", sans-serif; color: #fff; }
+  body { display: grid; place-items: center; touch-action: none; -webkit-user-select: none; user-select: none; }
+  canvas { display: block; outline: none; }
+  #touch { display: none; position: fixed; inset: 0; pointer-events: none; }
+  .touch #touch { display: block; }
+  #touch button, #stick { position: absolute; pointer-events: auto; border: 3px solid #10081c; color: #fff; font: inherit; touch-action: none; opacity: .82; }
+  #touch button { width: 62px; height: 62px; border-radius: 50%; right: var(--x); bottom: var(--y); background: var(--c); box-shadow: 0 4px 0 #10081c, inset 0 4px 0 #ffffff55; text-shadow: 0 1px 2px #000; padding: 0; font-size: 12px; }
+  body:not(.play) #stick, body:not(.play) #touch button:not(#menuBtn) { display: none; }
+  #touch button.on { transform: translateY(3px); opacity: 1; }
+  #touch #menuBtn { right: 8px; top: 8px; bottom: auto; width: 52px; height: 44px; border-radius: 8px; }
+  #stick { left: 18px; bottom: 26px; width: 142px; height: 142px; border-radius: 50%; background: #2b2140; }
+  #stick i { position: absolute; left: 41px; top: 41px; width: 56px; height: 56px; border-radius: 50%; background: #cc2430; box-shadow: inset 0 5px 0 #ff8a80; }
+  @media (orientation: portrait) { .touch { place-items: start center; } .touch canvas { margin-top: 60px; } }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720" tabindex="0" aria-label="Pixel Fury, a fighting game. Use the keyboard, a controller or touch buttons."></canvas>
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <button id="menuBtn" data-k="start" style="--c:#3c3258">Menu</button>
+  <button data-k="p" style="--c:#d8981a;--x:88px;--y:24px">Punch</button>
+  <button data-k="k" style="--c:#cc2430;--x:16px;--y:58px">Kick</button>
+  <button data-k="b" style="--c:#1868b4;--x:160px;--y:24px">Block</button>
+  <button data-k="s" style="--c:#7438b4;--x:98px;--y:98px">Special</button>
+  <button data-k="x" style="--c:#de3482;--x:26px;--y:132px">Super</button>
+</div>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/sprite.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
