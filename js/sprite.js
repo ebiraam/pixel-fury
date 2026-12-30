@@ -23,7 +23,8 @@ class Raster {
     this.id = new Int16Array(n); this.g = new Uint8Array(n); this.cv = document.createElement('canvas'); this.cv.width = w; this.cv.height = h; this.cx = this.cv.getContext('2d');
     this.img = this.cx.createImageData(w, h); this.px = new Uint32Array(this.img.data.buffer); this.prims = []; this.clear();
   }
-  clear() { this.id.fill(-1); this.g.fill(0); this.px.fill(0); this.prims.length = 0; this.x0 = this.w; this.y0 = this.h; this.x1 = 0; this.y1 = 0; }
+  normals() { this.nc = document.createElement('canvas'); this.nc.width = this.w; this.nc.height = this.h; this.nx = this.nc.getContext('2d'); this.ni = this.nx.createImageData(this.w, this.h); this.np = new Uint32Array(this.ni.data.buffer); return this; } // also keep which way every pixel faces, for the lights in gfx.js
+  clear() { if (this.np) this.np.fill(0); this.id.fill(-1); this.g.fill(0); this.px.fill(0); this.prims.length = 0; this.x0 = this.w; this.y0 = this.h; this.x1 = 0; this.y1 = 0; }
   view(ox, oy, s) { this.ox = ox; this.oy = oy; this.s = s; }
   P(p) { return [this.ox + p[0] * this.s, this.oy - p[1] * this.s, p[2] * this.s]; }
   grow(x0, y0, x1, y1) { x0 = Math.max(1, Math.floor(x0)); y0 = Math.max(1, Math.floor(y0)); x1 = Math.min(this.w - 2, Math.ceil(x1)); y1 = Math.min(this.h - 2, Math.ceil(y1)); this.x0 = Math.min(this.x0, x0); this.y0 = Math.min(this.y0, y0); this.x1 = Math.max(this.x1, x1); this.y1 = Math.max(this.y1, y1); return [x0, y0, x1, y1]; }
@@ -62,22 +63,23 @@ class Raster {
   // Lights every pixel, picks a tone from its colour ramp, then draws outlines. flip mirrors the result.
   shade(flip, light) {
     const { w, h, Z, X, Y, N, id, px, prims, s } = this, m = flip ? -1 : 1, K = V.norm([-0.5 * m, -0.66, 0.6]), RM = V.norm([0.86 * m, -0.34, -0.1]), rim = light.rim, amb = light.amb, x0 = Math.max(1, this.x0 - 1), x1 = Math.min(w - 2, this.x1 + 1), y0 = Math.max(1, this.y0 - 1), y1 = Math.min(h - 2, this.y1 + 1);
-    const B = [0, 0]; // bump, set by materials: along the bone, and around it
+    const np = this.np, B = [0, 0]; // bump, set by materials: along the bone, and around it
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const i = y * w + x, o = y * w + (flip ? w - 1 - x : x);
       if (id[i] < 0) { // outline just outside the body
-        const j = id[i - 1] >= 0 ? i - 1 : id[i + 1] >= 0 ? i + 1 : id[i - w] >= 0 ? i - w : id[i + w] >= 0 ? i + w : -1; if (j >= 0) px[o] = light.line; continue;
+        const j = id[i - 1] >= 0 ? i - 1 : id[i + 1] >= 0 ? i + 1 : id[i - w] >= 0 ? i - w : id[i + w] >= 0 ? i + w : -1; if (j >= 0) { px[o] = light.line; if (np) np[o] = 0xff008080; } continue;
       }
       const p = prims[id[i]], z = Z[i]; let nx = X[i], ny = Y[i], nz = N[i];
       const f = p.fr, wx = (x + 0.5 - this.ox) / s - f.o[0], wy = -(y + 0.5 - this.oy) / s - f.o[1], wz = z / s - f.o[2];
       const lf = wx * f.F[0] + wy * f.F[1] + wz * f.F[2], lu = wx * f.U[0] + wy * f.U[1] + wz * f.U[2], ls = wx * f.S[0] + wy * f.S[1] + wz * f.S[2];
-      B[0] = B[1] = 0; const col = p.mat(lf, lu, ls, B); if (typeof col === 'number') { px[o] = col; continue; }
+      B[0] = B[1] = 0; const col = p.mat(lf, lu, ls, B); if (np) np[o] = (255 << 24 | (typeof col === 'number' ? 0 : (col.skin ? 128 : 0) + Math.min(127, col.gloss * 127 | 0)) << 16 | (ny * 127 + 128 & 255) << 8 | (nx * m * 127 + 128 & 255)) >>> 0; if (typeof col === 'number') { px[o] = col; continue; }
       if (B[0] || B[1]) { nx += f.U[0] * B[0] + f.S[0] * B[1]; ny -= f.U[1] * B[0] + f.S[1] * B[1]; nz += f.U[2] * B[0] + f.S[2] * B[1]; }
-      const l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= l; ny *= l; nz *= l;
+      const l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= l; ny *= l; nz *= l; if (np && (B[0] || B[1])) np[o] = (np[o] & 0xffff0000 | (ny * 127 + 128 & 255) << 8 | (nx * m * 127 + 128 & 255)) >>> 0;
       const lam = nx * K[0] + ny * K[1] + nz * K[2]; let lit = 1;
       if (lam > 0) for (let q = 1; q <= 5; q++) { const d = q * 2.1 * Math.max(1, s), j = Math.round(y + K[1] * d) * w + Math.round(x + K[0] * d); if (j > 0 && j < id.length && id[j] >= 0) { const over = Z[j] - (z + K[2] * d); if (over > 1.6 * s && over < 34 * s) { lit = 0.36; break; } } } // shadow from other body parts
       let occ = 0, step = 0; const r2 = Math.max(2, Math.round(3 * s));
       for (const j of [i - r2, i + r2, i - r2 * w, i + r2 * w]) if (id[j] >= 0) { const d = Z[j] - z; if (d > 3 * s) occ += d < 22 * s ? 0.1 : 0.04; }
+      const r3 = r2 * 3; for (const j of [i - r3, i + r3, i - r3 * w, i + r3 * w]) if (id[j] >= 0) { const d = Z[j] - z; if (d > 6 * s && d < 40 * s) occ += 0.045; } // wider, softer shade between body parts
       for (const j of [i - 1, i + 1, i - w, i + w]) if (id[j] >= 0 && Z[j] - z > 5.5 * s) step = 1;
       let v = amb + (0.5 - ny * 0.5) * 0.12 + Math.max(0, lam) * lit * 0.66 - occ; if (col.gloss) { const hz = Math.pow(Math.max(0, nx * K[0] * 0.6 + ny * K[1] * 0.6 + nz * 0.82), 18); v += hz * col.gloss * lit; }
       if (step) { px[o] = col.line; continue; }
@@ -85,7 +87,7 @@ class Raster {
       const e = (1 - nz) * Math.max(0, nx * RM[0] + ny * RM[1] + nz * RM[2] + 0.12); if (e > 0.36) c = blend(c, rim, e > 0.55 ? 0.72 : 0.36);
       px[o] = c;
     }
-    this.cx.putImageData(this.img, 0, 0); return this.cv;
+    if (np) this.nx.putImageData(this.ni, 0, 0); this.cx.putImageData(this.img, 0, 0); return this.cv;
   }
 }
 const blend = (a, c, q) => (255 << 24 | ((a >> 16 & 255) + (c[2] - (a >> 16 & 255)) * q) << 16 | ((a >> 8 & 255) + (c[1] - (a >> 8 & 255)) * q) << 8 | ((a & 255) + (c[0] - (a & 255)) * q)) >>> 0;
@@ -105,7 +107,7 @@ function makeFace(o) { // eyes, brows and mouth, in units of the head's radius
   };
 }
 function outfit(c, alt) { // builds the materials for one fighter, in its normal or second colours
-  const L = { ...LOOK[c.head], ...(alt ? LOOK[c.head].alt : {}) }, skin = ramp(L.skin, 0.16), A = ramp(L.a), A2 = ramp(L.a2), P = ramp(L.p), P2 = ramp(L.p2), T = ramp(L.trim), M = ramp(L.metal, 0.6), hair = ramp(L.hair, 0.2), glow = flat(L.glow), glow2 = flat(L.glow2), K = {}, id = c.head;
+  const L = { ...LOOK[c.head], ...(alt ? LOOK[c.head].alt : {}) }, skin = Object.assign(ramp(L.skin, 0.16), { skin: 1 }), A = ramp(L.a), A2 = ramp(L.a2), P = ramp(L.p), P2 = ramp(L.p2), T = ramp(L.trim), M = ramp(L.metal, 0.6), hair = ramp(L.hair, 0.2), glow = flat(L.glow), glow2 = flat(L.glow2), K = {}, id = c.head;
   const face = makeFace(L.face); K.mood = ''; K.skin = () => skin; K.hair = (f, u, s, B) => { B[0] = Math.sin(s * 3 + f * 2) * 0.25; return hair; }; K.cloth = (f, u, s, B) => { B[0] = Math.sin(u * 0.6) * 0.2; return T; }; K.metal = () => M; K.glow = () => glow;
   if (id === 'kaito') {
     K.torso = (f, u, s, B) => {
@@ -248,7 +250,7 @@ class Tail { // a ribbon that swings: headbands, belts and hair
 }
 class FighterView {
   constructor(f, light) {
-    this.f = f; this.ra = new Raster(300, 250); this.OX = 150; this.OY = 215; this.K = outfit(f.c, f.alt); this.light = light || { rim: rgb('#ffd9a0'), amb: 0.16, line: pack([14, 8, 22]) };
+    this.f = f; this.ra = new Raster(300, 250).normals(); this.OX = 150; this.OY = 215; this.K = outfit(f.c, f.alt); this.light = light || { rim: rgb('#ffd9a0'), amb: 0.16, line: pack([14, 8, 22]) };
     this.pose = f.c.idle.slice(); this.vel = this.pose.map(() => 0); this.spin = 0; this.roll = 0; this.t = Math.floor(Math.random() * 60); this.flash = 0; this.trail = []; this.ghosts = []; this.lift = 0; this.base = 100;
     this.tails = f.c.head === 'kaito' ? [new Tail(6, 7), new Tail(5, 7), new Tail(4, 6)] : f.c.head === 'zara' ? [new Tail(5, 7), new Tail(5, 6)] : [];
   }

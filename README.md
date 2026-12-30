@@ -17,6 +17,7 @@ A one-on-one fighting game for the browser, in pixel art like the arcade classic
 - **Dashes:** forward to attack, back to get away.
 - **Stage objects:** throw a barrel, drum, chair or gas tank, or leap out of the corner.
 - **Four stages:** a harbor at sunset, a street carnival, a wrestling arena and a power station in the rain.
+- **Modern lighting on pixel art:** wet floors that reflect the fight, light beams, real shadows, glowing hits, mist, flying grit and motion blur. The menu can switch back to the classic look.
 - **Three ways to play:** arcade against the computer (easy, normal or hard), two players on one PC, or training with the combo list on screen.
 - **Keyboard, controller or touch.**
 - **Everything made by code:** the fighters, stages, effects, sounds and music use no image or audio files.
@@ -66,6 +67,7 @@ Plain JavaScript with no build step and no libraries. The fight runs at a fixed 
 | `js/sprite.js` | Models the fighters in 3D and draws them as pixel art |
 | `js/stage.js` | The four stages |
 | `js/fx.js` | Hits, energy, lightning and dust |
+| `js/gfx.js` | Lighting, reflections, glow and film colour with WebGL 2 |
 | `js/audio.js` | Sounds and music |
 | `js/main.js` | Menus, controls, screen and game loop |
 
