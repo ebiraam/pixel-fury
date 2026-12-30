@@ -1,7 +1,7 @@
 // The modern lighting on top of the pixel art, done on the graphics card. The game works without it: set Look.on to false or use a browser without WebGL 2.
 // Passes: light the scene at 640 x 360 (so every pixel stays a pixel), pick out bright parts, light beams, glow, then film colour at screen size.
 const LOOKS = { // sun: where the main light is on screen, beam and rim: its colours, wet: shine everywhere and in patches, disc: size of a light the picture itself does not show
-  harbor: { sun: c => [375 - c * 0.12, 163], beam: [1, 0.55, 0.22], ray: 0.36, night: 0.66, rim: [1.5, 0.7, 0.28], fog: [0.95, 0.42, 0.26], mist: 0.1, wet: [0.24, 0.3], bump: 0.6, disc: 0, dust: ['#6c4030', '#a87050', '#e0b088', '#fff0d0'], sh: 0.85 },
+  harbor: { sun: c => [375 - c * 0.12, 163], beam: [1, 0.55, 0.22], ray: 0.3, night: 0.54, rim: [1.5, 0.7, 0.28], fog: [0.95, 0.42, 0.26], mist: 0.1, wet: [0.18, 0.3], bump: 0.6, disc: 0, dust: ['#6c4030', '#a87050', '#e0b088', '#fff0d0'], sh: 0.85 },
   carnival: { sun: c => [455 - c * 0.2, 118], beam: [1, 0.42, 0.72], ray: 0.12, night: 0.44, rim: [1.4, 0.5, 0.9], fog: [0.55, 0.22, 0.6], mist: 0.08, wet: [0.06, 0.5], bump: 0.7, disc: 30, dust: ['#4c3c60', '#84709c', '#b8a4c8', '#ffe0f0'], sh: 0.8 },
   arena: { sun: c => [320 - (c - CAM_MAX / 2) * 0.24, 60], beam: [0.5, 0.68, 1], ray: 0.22, night: 0.55, rim: [0.6, 0.85, 1.5], fog: [0.2, 0.28, 0.7], mist: 0.07, wet: [0.13, 0.08], bump: 0.4, disc: 34, dust: ['#4c5c84', '#8ca0c8', '#c8d4ec', '#ffffff'], sh: 0.75 },
   station: { sun: c => [(Math.abs(430 - c * 0.92 - 320) < Math.abs(1010 - c * 0.92 - 320) ? 430 : 1010) - c * 0.92, 112], beam: [0.3, 0.85, 1], ray: 0.26, night: 0.6, rim: [0.3, 1.1, 1.4], fog: [0.14, 0.42, 0.5], mist: 0.17, wet: [0.14, 0.72], bump: 1, disc: 34, dust: ['#386878', '#68b0c0', '#b0e8f0', '#ffffff'], sh: 0.75, rain: 1 },
@@ -89,9 +89,9 @@ void main(){
   for(int i=0;i<8;i++)if(L[i].w>0.){vec3 d=vec3(L[i].xy-p,46);float r=L[i].z;
     if(up>.5){vec2 q=vec2(p.x-L[i].x,(p.y-F)*2.6);float hh=max(12.,F-L[i].y),t=length(vec3(q,hh));add+=Lc[i]*L[i].w*(al*1.6)*hh/t*exp(-t*t/(r*r*2.2));add+=Lc[i]*L[i].w*shine*exp(-q.x*q.x/(r*r*.05))*exp(-abs(p.y-F-4.)/60.)*.34*exp(-hh/(r*1.6));}
     else{float t=length(d),k=exp(-t*t/(r*r*1.5));add+=m>.5?Lc[i]*L[i].w*k*(al*1.5*max(0.,dot(n,d/t)*.85+.15)+gl*.8*pow(max(0.,dot(normalize(d/t+vec3(0,0,1)),n)),20.)):Lc[i]*L[i].w*k*al*.4;}}
-  c+=add;
+  c+=add*(m>.5?.62:.5); // hits and specials light the scene without washing it out
   float y=smoothstep(196.,300.,p.y),den=fb(vec2((p.x+cam*.95)*.012+T*.07,p.y*.034-T*.03))*fb(vec2((p.x+cam)*.02-T*.05,p.y*.05+4.)); // low mist, thicker in places
-  float mi=y*den*2.6*mist*(1.-dark*.85)*(m>.5?.45:1.);vec3 ml=fog*(.55+.9*exp(-abs(p.x-sun.x)/170.));for(int i=0;i<8;i++)if(L[i].w>0.)ml+=Lc[i]*L[i].w*exp(-dot(L[i].xy-p,L[i].xy-p)/(L[i].z*L[i].z*2.))*.4;
+  float mi=y*den*1.1*mist*(1.-dark*.85)*(m>.5?.45:1.);vec3 ml=fog*(.55+.9*exp(-abs(p.x-sun.x)/170.));for(int i=0;i<8;i++)if(L[i].w>0.)ml+=Lc[i]*L[i].w*exp(-dot(L[i].xy-p,L[i].xy-p)/(L[i].z*L[i].z*2.))*.4;
   c=c*(1.-mi*.6)+ml*mi;O=vec4(min(c,vec3(12)),m);
 }`,
   ext: `
@@ -112,9 +112,10 @@ void main(){
   vec2 s=gl_FragCoord.xy/out2;s.y=1.-s.y;vec2 p=view.xy+s*view.zw,v=p/R,e=s-.5;float r2=dot(e,e);
   vec2 ca=e*r2*(lit>.5?2.2:1.);vec3 c=vec3(B(p+ca).r,B(p).g,B(p-ca).b); // a tiny colour shift at the edges of the lens
   if(imp.z>0.){vec2 d=(imp.xy-p);float k=imp.z*smoothstep(50.,260.,length(d));if(k>.004){vec3 q=c;for(int i=1;i<10;i++)q+=B(p+d*k*float(i)/10.);c=q/10.;}} // big hits pull the picture toward them
-  if(lit>.5){float a=0.;for(int i=0;i<4;i++)a+=texture(tR,v+(vec2(i&1,i>>1)-.5)*vec2(2.4/320.,2.4/180.)).r;float fm=texelFetch(tX,ivec2(clamp(p,vec2(0),R-1.)),0).a;c+=beam*a*.25*ray*mix(1.,.4,fm);}
-  c+=texture(tG,v).rgb*.24+texture(tH,v).rgb*.24;
+  if(lit>.5){float a=0.;for(int i=0;i<4;i++)a+=texture(tR,v+(vec2(i&1,i>>1)-.5)*vec2(2.4/320.,2.4/180.)).r;float fm=texelFetch(tX,ivec2(clamp(p,vec2(0),R-1.)),0).a;c+=beam*a*.13*ray*mix(1.,.4,fm);}
+  c+=(texture(tG,v).rgb+texture(tH,v).rgb)*(lit>.5?.1:.14);
   c*=mix(1.,lit>.5?.62:.8,smoothstep(.16,.62,r2));
+  if(lit>.5){c*=.8;float k=lum(c);c*=k/(k+.012)*1.04;} // a little darker, with deep shadows
   float l=lum(c);c=mix(c,c*vec3(.82,.95,1.28)+vec3(0.,.0012,.005),(1.-smoothstep(0.,.22,l))*.7);c*=mix(vec3(1),vec3(1.06,1.,.92),smoothstep(.25,.9,l)); // cold shadows, warm lights
   vec3 f=c*.92;f=mix(1.-exp(-c*1.25),vec3(aces(f.r),aces(f.g),aces(f.b)),.85);{float m=max(c.r,max(c.g,c.b))+1e-5,t=mix(1.-exp(-m*1.25),aces(m*.92),.85);vec3 k=c/m*t;k=mix(k,vec3(t),smoothstep(1.2,5.,m)*.6);f=mix(f,k,.72);} // keeps the hue: orange stays orange
   if(lit<.5)f=mix(f,min(c,vec3(1)),.6);f=mix(vec3(lum(f)),f,1.06);

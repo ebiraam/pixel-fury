@@ -6,16 +6,24 @@ A one-on-one fighting game for the browser, in pixel art like the arcade classic
 
 ## Features
 
-- **Four fighters:** Kaito is balanced, Zara is fast, Bruno is a heavy grappler and Volt fights with electricity.
-- **24 combos:** six for each fighter, made from punches and kicks in the right order.
+- **Eight fighters:**
+  - Kaito is balanced, with waves and a rising strike.
+  - Zara is fast and fights with her legs.
+  - Bruno is a heavy grappler.
+  - Volt fights with electricity.
+  - Nyx throws kunai and steps through shadows to appear behind you.
+  - Ember keeps you away with fireballs and pillars of fire.
+  - Rivet is a repair robot with a hook that pulls you in.
+  - Master Goh waits, then turns your attack around.
+- **48 combos:** six for each fighter, all different. They mix high, mid, low and overhead hits, so blocking one way is not enough.
 - **Specials and supers:** three special moves and one super each. Your power bar fills as you fight.
-- **Amplify:** spend power during a special to add a hit that launches your opponent and keeps the combo going.
-- **Launchers and air combos:** knock your opponent up, then jump after them or hit them as they fall.
+- **Amplify:** spend power during a special to change how it ends. One for each fighter launches. The others hit harder, stun, switch sides or drain power.
+- **Launchers and air combos:** knock your opponent up, then jump after them or hit them as they fall. Each hit lifts them less, so every combo ends.
 - **Combo breaker:** spend power to escape while you are being hit.
-- **Real defence:** a block button, perfect blocks, and high, mid, low and overhead attacks that need different answers.
+- **Real defence:** a block button, flawless blocks that stop an attack, and special moves you can punish after blocking them.
 - **Throws:** forward or backward, and you can break out of one if you are quick.
 - **Dashes:** forward to attack, back to get away.
-- **Stage objects:** throw a barrel, drum, chair or gas tank, or leap out of the corner.
+- **Stage objects:** spend power to throw a barrel, drum, chair or gas tank, or leap out of the corner.
 - **Four stages:** a harbor at sunset, a street carnival, a wrestling arena and a power station in the rain.
 - **Modern lighting on pixel art:** wet floors that reflect the fight, light beams, real shadows, glowing hits, mist, flying grit and motion blur. The menu can switch back to the classic look.
 - **Three ways to play:** arcade against the computer (easy, normal or hard), two players on one PC, or training with the combo list on screen.
@@ -45,15 +53,17 @@ To keep your own copy, click **Code > Download ZIP** on this page, unzip it and 
 
 - **Specials:** press Special alone, with forward, or with down for three different moves.
 - **Combos:** press the next button as each hit lands. An easy first one with Kaito is punch, punch, kick.
-- **Amplify:** press Special again during a special. It costs 1 of your 4 power.
-- **Combo breaker:** press Super while you are being hit. It costs 2 power. Supers cannot be broken.
+- **Amplify:** press Special again during a special. It costs 1 of your 4 power. The move list in the pause menu says what each one does.
+- **Combo breaker:** press Super while you are being hit. It costs 3 power. Supers cannot be broken.
 - **Launcher:** back and Punch. Hold up to jump after your opponent.
 - **Overhead:** back and Kick, or any jump attack. It must be blocked standing.
 - **Low:** down and Kick. It must be blocked crouching.
 - **High and mid:** standing punches are high and miss a crouching fighter. Kicks and most specials are mid and do not.
 - **Throw:** use it up close to beat blocking. Hold back to throw behind you. Press Throw as soon as you are grabbed to break free.
 - **Dash:** tap forward or back twice.
-- **Perfect block:** block just before a hit to take no damage.
+- **Flawless block:** press block just before a hit. You take no damage and the attacker is open. Tapping block over and over does not work.
+- **Punish:** special moves leave the attacker open when you block them, so hit back.
+- **Stage objects:** stand next to one and press the button. It costs 1 power.
 - **Other keys:** P or Esc to pause, M for sound.
 
 ## For developers
