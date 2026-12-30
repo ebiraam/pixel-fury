@@ -261,6 +261,9 @@ class FighterView {
       case 'crouch': return [mixPose(POSES.crouch, POSES.crouch.map((v, i) => v + (i > 1 && i < 6 ? 4 : 0)), b), 0.45];
       case 'guard': return [f.held.d ? POSES.blockLow : POSES.blockHigh, 0.6];
       case 'block': { this.mood = 'hurt'; const p = f.held.d ? POSES.blockLow : POSES.blockHigh; return [T < 5 ? p.map((v, i) => v + (i < 2 ? -9 : 0)) : p, 0.7]; }
+      case 'dash': return f.dashDir > 0 ? [[34, 6, -30, 60, 60, 120, 74, 10, -34, -62], 0.7] : [[-20, 6, 60, 130, 20, 110, 44, 10, -40, -20], 0.7];
+      case 'vault': return [T < 7 ? [20, 6, 150, 170, 140, 160, 96, -30, 10, -40] : POSES.jumpUp, 0.5];
+      case 'breaker': this.mood = 'yell'; return [T < 4 ? [30, 24, 40, 130, 40, 130, 60, -30, -10, -60] : [-14, -20, 110, 118, -110, -118, 40, -6, -36, -40], 0.8];
       case 'jump': return [f.vy > 9 ? POSES.jumpUp : f.vy > -6 ? [14, 4, 60, 130, 0, 100, 96, -30, 40, -80] : POSES.jumpDown, 0.3];
       case 'land': return [POSES.land, 0.6];
       case 'hit': this.mood = 'hurt'; return f.stun < 6 ? [idle, 0.3] : [f.lowHit ? POSES.hitLow : POSES.hitHigh, 0.75];
