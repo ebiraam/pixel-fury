@@ -6,7 +6,7 @@ A one-on-one fighting game for the browser, in pixel art like the arcade classic
 
 ## Features
 
-- **Eight fighters:**
+- **Eleven fighters:**
   - Kaito is balanced, with waves and a rising strike.
   - Zara is fast and fights with her legs.
   - Bruno is a heavy grappler.
@@ -15,13 +15,16 @@ A one-on-one fighting game for the browser, in pixel art like the arcade classic
   - Ember keeps you away with fireballs and pillars of fire.
   - Rivet is a repair robot with a hook that pulls you in.
   - Master Goh waits, then turns your attack around.
-- **48 combos:** six for each fighter, all different. They mix high, mid, low and overhead hits, so blocking one way is not enough.
+  - Ren fights with a katana and moves things by thought.
+  - Sora has quick footwork and kicks faster than anyone.
+  - Kaen burns the ground and steps through fire to appear behind you.
+- **66 combos:** six for each fighter, all different. They mix high, mid, low and overhead hits, so blocking one way is not enough.
 - **Specials and supers:** three special moves and one super each. Your power bar fills as you fight.
 - **Amplify:** spend power during a special to change how it ends. One for each fighter launches. The others hit harder, stun, switch sides or drain power.
-- **Launchers and air combos:** knock your opponent up, then jump after them or hit them as they fall. Each hit lifts them less, so every combo ends.
+- **Launchers and air combos:** every fighter has their own launcher and overhead inside their combos. Knock your opponent up, then jump after them or hit them as they fall. Each hit lifts them less, so every combo ends.
 - **Combo breaker:** spend power to escape while you are being hit.
 - **Real defence:** a block button, flawless blocks that stop an attack, and special moves you can punish after blocking them.
-- **Throws:** forward or backward, and you can break out of one if you are quick.
+- **Throws:** forward or backward, and you can break out of one if you are quick. Spend power to throw in the middle of a combo and stand your opponent back up.
 - **Dashes:** forward to attack, back to get away.
 - **Stage objects:** spend power to throw a barrel, drum, chair or gas tank, or leap out of the corner.
 - **Four stages:** a harbor at sunset, a street carnival, a wrestling arena and a power station in the rain.
@@ -55,8 +58,9 @@ To keep your own copy, click **Code > Download ZIP** on this page, unzip it and 
 - **Combos:** press the next button as each hit lands. An easy first one with Kaito is punch, punch, kick.
 - **Amplify:** press Special again during a special. It costs 1 of your 4 power. The move list in the pause menu says what each one does.
 - **Combo breaker:** press Super while you are being hit. It costs 3 power. Supers cannot be broken.
-- **Launcher:** back and Punch. Hold up to jump after your opponent.
-- **Overhead:** back and Kick, or any jump attack. It must be blocked standing.
+- **Launcher:** every fighter has at least one combo that ends in a launcher, such as Kaito's punch, kick, punch. Hold up to jump after your opponent. A punch while jumping straight up also launches.
+- **Overhead:** found inside combos, and every jump attack is one. It must be blocked standing.
+- **Combo throw:** press Throw in the middle of a combo to stand your opponent up and keep going. It costs 1 power and works once in each combo.
 - **Low:** down and Kick. It must be blocked crouching.
 - **High and mid:** standing punches are high and miss a crouching fighter. Kicks and most specials are mid and do not.
 - **Throw:** use it up close to beat blocking. Hold back to throw behind you. Press Throw as soon as you are grabbed to break free.

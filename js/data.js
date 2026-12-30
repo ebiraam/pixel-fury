@@ -7,7 +7,8 @@
 // Move times are frames (60 per second). box = [near, far, bottom, top], measured from the feet.
 // level: 'high' any block, and a crouching fighter ducks under it. 'mid' any block, cannot be ducked.
 //        'low' must be blocked crouching. 'overhead' must be blocked standing.
-// launch: throws the opponent up and recovers early on hit, so the combo can go on.
+// launch: throws the opponent up and recovers early on hit, so the combo can go on. Launchers and grounded overheads are only
+//         found inside combos, and each fighter has their own.
 // amp: the extra attack when Special is pressed again. It costs one part of the power bar. Its effect is one of
 //      launch (combo goes on), hard (more damage), swap (throws them behind you), stun, drain (takes power).
 // Special moves always leave the attacker open after a block: see "guarded" in sim.js.
@@ -50,8 +51,8 @@ const BASE = {
   apunch: mv(4, 8, 10, 58, 20, 5, [-10, 100, 40, 150], [10, 10, 100, 170, 10, 100, 70, -20, 10, -60], [34, 24, 60, 56, -30, 60, 60, -30, 0, -70], { level: 'overhead', air: 1 }),
   akick: mv(5, 10, 10, 78, 23, 6, [-10, 122, -10, 100], [0, 10, 40, 120, 0, 100, 90, -30, 10, -60], [-18, 8, 20, 90, -50, -10, 62, 60, 50, -50], { level: 'overhead', air: 1 }),
   throw: mv(4, 3, 26, 125, 0, 0, [0, 0, 0, 0], POSES.hold, [14, 6, 88, 96, 80, 92, 44, -10, -30, -46], { grab: 122 }),
-  launcher: mv(9, 5, 24, 62, 0, 1.6, [-10, 112, 50, 260], W.coil, [-14, -20, 168, 176, -30, 40, 30, -10, -20, -30], { lunge: 9, vy: 18.5, knock: 1, launch: 1 }),
-  overhead: mv(19, 4, 15, 72, 27, 5, [0, 134, 30, 210], [-16, 0, 40, 110, 10, 100, 150, 150, -4, -12], [12, 10, 40, 110, 0, 90, 72, 58, -20, -44], { lunge: 8, level: 'overhead' }),
+  npunch: mv(5, 8, 12, 62, 0, 3, [-10, 104, 30, 175], [10, 10, 60, 150, 10, 100, 70, -20, 10, -60], [-6, -8, 150, 158, -40, 40, 60, -30, 0, -70], { level: 'overhead', air: 1, launch: 1, vy: 16.5, knock: 1 }), // jumping straight up
+  cthrow: mv(1, 1, 6, 36, 34, 1.5, null, POSES.hold, [-6, 6, 88, 96, 80, 92, -8, -20, 100, -20], { restand: 1 }), // in a combo, for one part of the power bar: stands them up again
   toss: mv(14, 3, 17, 125, 0, 10, null, W.over, [34, 20, 96, 90, 90, 88, 60, -8, -40, -46], { shot: { kind: 'object', speed: 13, y: 112, r: 36, hits: 1 }, toss: 1, vy: 13, knock: 1 }),
 };
 
@@ -71,6 +72,24 @@ const FINISH = {
   elbow: mv(8, 4, 20, 82, 0, 9, [0, 120, 70, 190], [-10, 0, 60, 150, 20, 110, 30, -10, -20, -50], [30, 14, 84, 170, -40, 40, 64, -4, -50, -48], { lunge: 14, vy: 9, knock: 1 }),
 };
 
+// Every fighter has their own launcher and their own overhead. They only come out inside combos.
+const own = (from, hit, more) => ({ ...FINISH[from], hit, ...more });
+Object.assign(FINISH, {
+  crest: own('upper', [-10, -16, 142, 166, 118, 150, 36, -8, -24, -34], { vy: 17.5 }), tideaxe: own('axe', [8, 8, 60, 120, -20, 80, 76, 62, -24, -46], { dmg: 88 }), // Kaito
+  sunflip: own('flip', [-66, -44, -70, -30, -90, -50, 158, 148, 60, 10], { vy: 17.5, dmg: 70 }), sunheel: own('axe', [22, 12, -30, 40, -70, -20, 70, 58, -30, -50], { startup: 10, dmg: 84 }), // Zara
+  hoist: own('upper', [-24, -26, 166, 178, 160, 176, 42, -12, -32, -40], { startup: 9, dmg: 84, vy: 18, box: [0, 126, 60, 260] }), hammer2: own('hammer', [54, 34, 56, 44, 52, 42, 66, -10, -34, -54], { startup: 12, dmg: 102, box: [0, 138, 30, 215] }), // Bruno
+  arckick: own('knee', [-38, -10, 30, 90, -60, -20, 0, -8, 142, 138], { box: [0, 122, 60, 230] }), shockdrop: own('hammer', [42, 28, 74, 52, 20, 90, 70, -4, -44, -50], { lunge: 12, dmg: 90 }), // Volt
+  fangrise: own('flip', [-18, -20, 160, 176, 148, 170, 70, -30, -10, -34], { startup: 6, dmg: 68, vy: 16.5 }), duskdrop: own('hammer', [44, 30, 60, 130, 56, 126, 80, -30, -20, -60], { startup: 10, dmg: 86, lunge: 13 }), // Nyx
+  flareup: own('upper', [-8, -14, 152, 170, 64, 100, 24, -6, -22, -34], { vy: 17, box: [0, 122, 50, 265] }), scorch: own('hammer', [34, 18, 64, 56, 58, 50, 60, -4, -46, -44], { dmg: 94, lunge: 11 }), // Ember
+  jack: own('upper', [-6, -10, 172, 178, 20, 110, 52, -20, -20, -42], { startup: 9, dmg: 84, vy: 18.5 }), stomp: own('axe', [16, 10, 30, 90, -10, 80, 66, 40, -14, -40], { dmg: 98, box: [0, 134, 20, 200] }), // Rivet
+  crane: own('knee', [-2, 4, 130, 100, -120, -90, -6, -16, 118, -10], { vy: 16.5 }), gavel: own('hammer', [36, 20, 72, 58, -50, 30, 64, -16, -30, -54], { dmg: 94 }), // Goh
+  skycut: own('upper', [-16, -18, 158, 168, -40, 30, 40, -10, -26, -34], { startup: 8, dmg: 74, vy: 17, box: [0, 156, 40, 280] }), cleave: own('hammer', [40, 24, 64, 60, 50, 60, 66, -8, -44, -50], { dmg: 94, box: [0, 164, 20, 220] }), // Ren
+  slash: own('straight', [30, 12, 100, 92, -70, 10, 60, -6, -50, -48], { dmg: 84, box: [0, 172, 80, 185] }), shear: own('sweep', [44, 20, 52, 66, -40, 40, 88, -26, 10, -70], { dmg: 74, box: [0, 168, 0, 70] }),
+  skykick: own('knee', [-42, -12, 30, 90, -60, -20, 2, -6, 150, 146], { startup: 6, dmg: 66, vy: 17, box: [0, 122, 60, 250] }), crescent: own('axe', [4, 6, 60, 120, -30, 60, 80, 66, -10, -36], { startup: 10, dmg: 82, lunge: 12 }), // Sora
+  spinheel: own('roundhouse', [-24, -30, -30, 50, 40, 110, -6, -10, 104, 102], { startup: 8, dmg: 80, lunge: 13 }),
+  hellclaw: own('upper', [-12, -18, 160, 150, -50, 30, 46, -10, -30, -40], { dmg: 76, vy: 17.5 }), fang: own('hammer', [50, 44, 70, 40, 66, 36, 70, -10, -36, -56], { startup: 10, dmg: 90, lunge: 12 }), // Kaen
+});
+
 // ---------- hits in the middle of a combo ----------
 const LINK = {
   gut: mv(6, 3, 12, 48, 21, 3.5, [0, 122, 60, 165], [6, 8, -10, 70, 50, 126, 44, -14, -24, -50], [38, 14, 72, 86, -20, 96, 60, -14, -42, -44], { lunge: 8 }),
@@ -79,6 +98,10 @@ const LINK = {
   shin: mv(7, 3, 13, 42, 22, 3.5, [0, 138, 0, 75], [-2, 6, 40, 120, 10, 110, 60, -30, -10, -30], [-12, 0, 20, 90, -30, 40, 50, 48, -6, -14], { lunge: 9, level: 'low' }),
   chop: mv(12, 3, 13, 54, 25, 3.5, [0, 130, 50, 205], W.over, [34, 20, 76, 62, -30, 70, 52, -10, -34, -46], { lunge: 10, level: 'overhead' }),
   heel: mv(12, 3, 13, 54, 25, 3.5, [0, 134, 50, 200], [-16, 0, 40, 110, 10, 100, 142, 142, -4, -12], [8, 8, 40, 110, 0, 90, 76, 62, -16, -40], { lunge: 10, level: 'overhead' }),
+  cut: mv(7, 3, 12, 50, 22, 3.5, [0, 158, 60, 185], [-8, 4, 150, 190, -20, 80, 36, -10, -20, -48], [26, 10, 80, 84, -50, 40, 54, -8, -44, -46], { lunge: 8 }),
+  shave: mv(8, 3, 13, 44, 22, 3.5, [0, 156, 0, 72], [16, 10, -30, 20, 30, 110, 84, -30, 14, -66], [40, 18, 54, 62, -30, 80, 86, -26, 6, -70], { lunge: 8, level: 'low' }),
+  snap: mv(6, 3, 11, 46, 21, 3, [0, 136, 80, 190], W.leg, [-30, -6, 30, 100, -40, -10, 98, 98, -8, -14], { lunge: 11 }),
+  claw: mv(7, 3, 12, 50, 22, 3.5, [0, 126, 60, 185], [-10, 4, -60, 20, 60, 130, 36, -10, -20, -50], [34, 14, 78, 100, -60, 10, 62, -10, -42, -46], { lunge: 11 }),
 };
 // The normal move a button gives at this point of a combo
 const stepName = (chain, tok) => { const second = (chain.match(new RegExp(tok, 'g')) || []).length % 2 === 1; return { p: second ? 'punch2' : 'punch', k: second || chain.slice(-1) === 'k' ? 'kick2' : 'kick', P: 'cpunch', K: 'ckick' }[tok]; };
@@ -102,7 +125,7 @@ const CHARS = {
     hp: 970, walk: 4.5, back: 3.7, jumpV: 18.6, jumpX: 6.4, gravity: 0.92,
     build: { s: 1 },
     idle: [10, 6, 48, 128, 12, 118, 32, -8, -22, -46], quote: 'THE SEA NEVER STOPS.', win: 'win2',
-    combos: combos(0.9, 'ppp:THREE WAVES:gut.straight', 'ppk:ROLLING TIDE:gut.axe', 'pkp:UNDERTOW:shin.upper', 'kkk:MONSOON:-.sweep', 'kpk:RIPTIDE:gut.axe', 'Pkp:LOW TIDE:shin.elbow'),
+    combos: combos(0.9, 'ppp:THREE WAVES:gut.straight', 'ppk:ROLLING TIDE:gut.tideaxe', 'pkp:UNDERTOW:shin.crest', 'kkk:MONSOON:-.sweep', 'kpk:RIPTIDE:gut.tideaxe', 'Pkp:LOW TIDE:shin.elbow'),
     stats: [3, 3, 3], ai: { far: 's', mid: ['s', 'f'], near: ['f', 'd'], air: 'd', up: 'd' },
     moves: make(),
     specials: {
@@ -117,7 +140,7 @@ const CHARS = {
     hp: 1010, walk: 5.4, back: 4.4, jumpV: 19.2, jumpX: 7.2, gravity: 0.94,
     build: { s: 0.96 },
     idle: [16, 0, 70, 130, -30, 40, 44, -16, -26, -50], quote: 'KEEP UP WITH THE MUSIC!', win: 'win1',
-    combos: combos(0.92, 'kkkk:SAMBA STORM:-.heel.roundhouse', 'ppk:SUN SPIN:-.axe', 'pkk:HIGH NOTE:shin.flip', 'kkK:LAST DANCE:-.sweep', 'Pkk:FLOOR SHOW:shin.axe', 'KKk:DRUM ROLL:-.flip'),
+    combos: combos(0.92, 'kkkk:SAMBA STORM:-.heel.roundhouse', 'ppk:SUN SPIN:-.sunheel', 'pkk:HIGH NOTE:shin.sunflip', 'kkK:LAST DANCE:-.sweep', 'Pkk:FLOOR SHOW:shin.sunheel', 'KKk:DRUM ROLL:-.sunflip'),
     stats: [2, 5, 2], ai: { far: '', mid: ['f'], near: ['s', 'f'], air: 'd', up: 'd' },
     moves: make({ kick: { startup: 7, dmg: 70 }, kick2: { startup: 6, dmg: 62 }, punch: { startup: 4, dmg: 40 }, punch2: { startup: 4, dmg: 40 } }),
     specials: {
@@ -132,7 +155,7 @@ const CHARS = {
     hp: 1080, walk: 3.8, back: 3, jumpV: 18.2, jumpX: 5.4, gravity: 0.95,
     build: { s: 1.1 },
     idle: [16, 4, 40, 104, 10, 96, 40, -10, -30, -48], quote: 'THE CROWD WANTS MORE!', win: 'win1',
-    combos: combos(1.02, 'ppp:BELL RINGER:gut.hammer', 'ppk:BOOT SHOW:gut.sweep', 'pkp:BIG SWING:knee.lariat', 'kpp:SKULL CRUSH:chop.headbutt', 'PPp:SKY LIFT:scoop.upper', 'kk:TREE FELLER:sweep'),
+    combos: combos(1.02, 'ppp:BELL RINGER:gut.hammer2', 'ppk:BOOT SHOW:gut.sweep', 'pkp:BIG SWING:knee.lariat', 'kpp:SKULL CRUSH:chop.headbutt', 'PPp:SKY LIFT:scoop.hoist', 'kk:TREE FELLER:sweep'),
     stats: [5, 1, 5], ai: { far: '', mid: ['s', 'd'], near: ['f'], air: 's', up: '' },
     moves: make({ punch: { startup: 5, dmg: 48, box: [0, 124, 125, 195] }, punch2: { startup: 5, dmg: 50, box: [0, 130, 120, 200] }, kick: { startup: 9, dmg: 82 }, kick2: { startup: 8, dmg: 72 }, cpunch: { dmg: 48 }, throw: { dmg: 135, grab: 130 } }),
     specials: {
@@ -147,7 +170,7 @@ const CHARS = {
     hp: 1085, walk: 4.9, back: 4, jumpV: 18.8, jumpX: 6.6, gravity: 0.93,
     build: { s: 1.02 },
     idle: [4, 4, 66, 140, 40, 134, 26, -4, -26, -40], quote: 'YOU LOOK A LITTLE SHOCKED.', win: 'win2',
-    combos: combos(0.95, 'pppp:FOUR AMPS:-.gut.straight', 'ppk:SHORT CIRCUIT:-.knee', 'pkp:GROUND WIRE:shin.hammer', 'kpp:BLACKOUT:gut.hammer', 'kpk:POWER SURGE:gut.sweep', 'Kpp:TRIP SWITCH:chop.upper'),
+    combos: combos(0.95, 'pppp:FOUR AMPS:-.gut.straight', 'ppk:SHORT CIRCUIT:-.arckick', 'pkp:GROUND WIRE:shin.shockdrop', 'kpp:BLACKOUT:gut.shockdrop', 'kpk:POWER SURGE:gut.sweep', 'Kpp:TRIP SWITCH:chop.arckick'),
     stats: [3, 4, 3], ai: { far: 'd', mid: ['f'], near: ['s', 'f'], air: 'f', up: 's' },
     moves: make({ punch: { startup: 4, dmg: 42 }, punch2: { startup: 4, dmg: 42 }, kick: { dmg: 70 } }),
     specials: {
@@ -162,7 +185,7 @@ const CHARS = {
     hp: 980, walk: 5.3, back: 4.5, jumpV: 19.4, jumpX: 7.4, gravity: 0.95,
     build: { s: 0.96 },
     idle: [18, 4, 30, 118, 60, 140, 54, -22, -26, -58], quote: 'YOU NEVER SAW ME.', win: 'win2',
-    combos: combos(0.92, 'ppk:NIGHTFALL:gut.sweep', 'pkp:MOON CUT:heel.elbow', 'kpk:SHADOW TRAP:scoop.axe', 'kkp:DUSK FANG:-.hammer', 'Kpk:ANKLE BITER:gut.flip', 'Pk:QUICK KNIFE:axe'),
+    combos: combos(0.92, 'ppk:NIGHTFALL:gut.sweep', 'pkp:MOON CUT:heel.elbow', 'kpk:SHADOW TRAP:scoop.duskdrop', 'kkp:DUSK FANG:-.duskdrop', 'Kpk:ANKLE BITER:gut.fangrise', 'Pk:QUICK KNIFE:duskdrop'),
     stats: [2, 5, 2], ai: { far: 's', mid: ['f', 's'], near: ['f', 'd'], air: 'd', up: 'd' },
     moves: make({ punch: { startup: 4, dmg: 40 }, punch2: { startup: 4, dmg: 42 }, kick: { startup: 7, dmg: 68 } }),
     specials: {
@@ -177,7 +200,7 @@ const CHARS = {
     hp: 1065, walk: 4.5, back: 4, jumpV: 18.6, jumpX: 6.2, gravity: 0.9,
     build: { s: 0.98 },
     idle: [2, 2, 40, 110, -20, 60, 24, -6, -20, -38], quote: 'CAREFUL. THE STAGE IS STILL HOT.', win: 'win1',
-    combos: combos(0.93, 'ppp:HOT HANDS:-.palm', 'ppk:ASHFALL:-.sweep', 'kpp:SLOW BURN:gut.hammer', 'kkp:FLASH POINT:shin.upper', 'pkk:WILDFIRE:knee.roundhouse', 'PKk:CINDER STEP:shin.axe'),
+    combos: combos(0.93, 'ppp:HOT HANDS:-.palm', 'ppk:ASHFALL:-.sweep', 'kpp:SLOW BURN:gut.scorch', 'kkp:FLASH POINT:shin.flareup', 'pkk:WILDFIRE:knee.roundhouse', 'PKk:CINDER STEP:shin.scorch'),
     stats: [4, 2, 3], ai: { far: 's', mid: ['f', 's'], near: ['d'], air: 'd', up: 'd' },
     moves: make({ punch: { dmg: 46 }, kick: { dmg: 72 } }),
     specials: {
@@ -192,7 +215,7 @@ const CHARS = {
     hp: 1080, walk: 4.4, back: 3.5, jumpV: 18, jumpX: 5.6, gravity: 0.97,
     build: { s: 1.08 },
     idle: [8, 2, 34, 96, 14, 90, 30, -8, -24, -42], quote: 'REPAIRS COMPLETE. OPPONENT IS NOT.', win: 'win2',
-    combos: combos(1.05, 'ppp:ASSEMBLY LINE:chop.lariat', 'pkp:STRESS TEST:knee.hammer', 'kpp:HARD RESET:scoop.upper', 'kk:BOLT CUTTER:axe', 'Ppk:RIVET GUN:gut.sweep', 'Kp:LOOSE SCREW:headbutt'),
+    combos: combos(1.05, 'ppp:ASSEMBLY LINE:chop.lariat', 'pkp:STRESS TEST:knee.stomp', 'kpp:HARD RESET:scoop.jack', 'kk:BOLT CUTTER:stomp', 'Ppk:RIVET GUN:gut.sweep', 'Kp:LOOSE SCREW:headbutt'),
     stats: [4, 2, 4], ai: { far: '', mid: ['s', 'f'], near: ['d', 'f'], air: 'f', up: 'd' },
     moves: make({ punch: { startup: 4, dmg: 50, box: [0, 124, 125, 195] }, punch2: { dmg: 52 }, kick: { startup: 8, dmg: 82 }, throw: { dmg: 132, grab: 126 } }),
     specials: {
@@ -207,7 +230,7 @@ const CHARS = {
     hp: 1050, walk: 4.6, back: 4, jumpV: 18.4, jumpX: 6, gravity: 0.92,
     build: { s: 0.97 },
     idle: [4, 2, 40, 112, 14, 98, 44, -20, -20, -54], quote: 'AGAIN. AND THIS TIME, BREATHE.', win: 'win2',
-    combos: combos(1.04, 'pppp:FOUR WINDS:gut.chop.palm', 'ppk:HUMBLE BOW:gut.sweep', 'pkk:CRANE LESSON:shin.knee', 'kpk:OLD ROAD:chop.roundhouse', 'kkp:TEA CEREMONY:-.hammer', 'PKp:QUIET RIVER:shin.elbow'),
+    combos: combos(1.04, 'pppp:FOUR WINDS:gut.chop.palm', 'ppk:HUMBLE BOW:gut.sweep', 'pkk:CRANE LESSON:shin.crane', 'kpk:OLD ROAD:chop.roundhouse', 'kkp:TEA CEREMONY:-.gavel', 'PKp:QUIET RIVER:shin.elbow'),
     stats: [4, 3, 3], ai: { far: '', mid: ['f', 's'], near: ['s', 'f'], air: 's', up: 's' },
     moves: make({ punch: { startup: 4, dmg: 50 }, punch2: { dmg: 50 }, kick: { startup: 7, dmg: 78 }, cpunch: { dmg: 46 } }),
     specials: {
@@ -217,6 +240,51 @@ const CHARS = {
     },
     super: { name: 'HUNDRED HANDS', ...mv(9, 18, 26, 30, 40, 0, [0, 112, 40, 185], W.coil, PALM, { hold: 1, dash: 15, flurry: { hits: 12, every: 4, dmg: 14, finish: 84 } }) },
   },
+  ren: {
+    name: 'REN', style: 'BLADE AND MIND', from: 'THE EMPTY ROAD', stage: 'harbor', head: 'ren', ui: '#7c8cff',
+    hp: 1100, walk: 4.6, back: 3.9, jumpV: 18.4, jumpX: 6, gravity: 0.93,
+    build: { s: 1.01 },
+    idle: [12, 4, 34, 104, 30, 116, 38, -8, -28, -50], quote: 'THE SWORD ONLY FOLLOWS.', win: 'win2',
+    combos: combos(1.05, 'ppp:SILENT EDGE:cut.slash', 'ppk:PARTED CLOUD:cut.sweep', 'pkp:HALF MOON:shin.skycut', 'kpp:FALLING LEAF:cut.cleave', 'Ppp:LOW WIND:shave.cleave', 'kP:GRASS CUTTER:shear'),
+    stats: [4, 2, 3], ai: { far: 's', mid: ['f', 's', 'd'], near: ['d'], air: 'd', up: 'd' },
+    moves: make({ punch: { startup: 5, dmg: 50, box: [0, 148, 120, 185] }, punch2: { startup: 5, dmg: 52, box: [0, 150, 90, 185], wind: [-8, 4, 130, 190, -20, 80, 36, -10, -20, -48], hit: [24, 10, 84, 88, -50, 40, 50, -8, -42, -44] }, kick: { startup: 7, dmg: 78 }, cpunch: { dmg: 48, box: [0, 146, 50, 125] }, apunch: { box: [-10, 124, 20, 160] }, npunch: { box: [-10, 124, 30, 190] } }),
+    specials: {
+      s: { name: 'FLYING BLADE', ...mv(14, 3, 20, 70, 24, 7, null, W.over, [30, 14, 96, 94, -60, -10, 54, -8, -44, -44], { shot: { kind: 'blade', speed: 11, y: 112, r: 28, hits: 1 } }), amp: amp('PINNING BLADE', 'stun', 7, 3, 14, 50, null, [-10, 4, 60, 130, 40, 120, 40, -8, -20, -44], PALM, { shot: { kind: 'blade', speed: 16, y: 112, r: 32, hits: 1 } }) },
+      f: { name: 'MIND GRIP', ...mv(14, 8, 22, 88, 0, 2, null, [4, 10, 30, 60, 50, 130, 34, -8, -22, -44], [-6, -10, 30, 60, 128, 140, 26, -6, -24, -36], { pillar: 430, wait: 14, kind: 'mind', vy: 14, knock: 1 }), amp: amp('MIND CRUSH', 'hard', 6, 8, 20, 92, null, [-6, -10, 30, 60, 128, 140, 26, -6, -24, -36], [30, 18, 20, 60, 60, 40, 50, -10, -34, -46], { pillar: 470, wait: 6, lunge: 0, kind: 'mind' }) },
+      d: { name: 'DRAW CUT', ...mv(9, 8, 18, 108, 0, 8, [0, 158, 50, 190], [28, 14, -50, -20, 60, 120, 74, -30, 0, -64], [32, 12, 100, 92, -70, -20, 70, -2, -54, -52], { dash: 15, vy: 10, knock: 1 }), amp: amp('SKY CUT', 'launch', 5, 6, 14, 54, [-10, 172, 20, 280], W.coil, UP) },
+    },
+    super: { name: 'RAIN OF SWORDS', ...mv(14, 50, 16, 70, 34, 2, null, [20, 10, 30, 140, 30, 140, 50, -20, 10, -50], [-8, -16, 40, 60, 150, 166, 24, -4, -22, -14], { storm: 4, kind: 'sword', vy: 15 }) },
+  },
+  sora: {
+    name: 'SORA', style: 'RAPID KICKS', from: 'JADE CITY GYM', stage: 'arena', head: 'sora', ui: '#38d890',
+    hp: 980, walk: 5.8, back: 5, jumpV: 19.4, jumpX: 7.4, gravity: 0.95,
+    build: { s: 0.96 },
+    idle: [6, 2, 56, 138, 30, 126, 40, -14, -22, -34], quote: 'BLINK AND YOU MISS THREE.', win: 'win1',
+    combos: combos(0.88, 'kkkk:HEEL RAIN:snap.heel.skykick', 'kkK:BROOM STEP:snap.sweep', 'pkk:JADE ARC:snap.crescent', 'ppk:TURNING SWALLOW:-.spinheel', 'kpk:FOOTWORK:gut.skykick', 'Kkk:STREET TO SKY:snap.crescent'),
+    stats: [2, 5, 2], ai: { far: '', mid: ['f'], near: ['s', 'f'], air: 'd', up: 'd' },
+    moves: make({ punch: { startup: 4, dmg: 38 }, punch2: { startup: 4, dmg: 38 }, kick: { startup: 6, recovery: 13, dmg: 64 }, kick2: { startup: 5, recovery: 13, dmg: 56 }, ckick: { startup: 5 } }),
+    specials: {
+      s: { name: 'HUNDRED HEELS', ...mv(7, 38, 13, 23, 20, 1.6, [0, 138, 50, 195], W.leg, [-28, -4, 10, 90, -30, 30, 96, 94, -6, -12], { rapid: 1, creep: 1.6, hits: 6, every: 6, vy: 10, knock: 1 }), amp: amp('HEAVEN HEEL', 'launch', 5, 6, 14, 50, WIDE, W.leg, [-42, -12, 30, 90, -60, -20, 2, -6, 150, 146]) },
+      f: { name: 'FLASH STEP', ...mv(9, 11, 16, 90, 0, 9, [0, 126, 60, 195], W.coil, [-30, -6, 40, 110, -50, -10, 40, -60, 98, 96], { dash: 16, vy: 9, knock: 1 }), amp: amp('TURNING STEP', 'swap', 5, 6, 14, 68, WIDE, W.leg, FINISH.spinheel.hit) },
+      d: { name: 'SWALLOW KICK', ...mv(4, 17, 6, 92, 0, 3, [-20, 108, 40, 255], W.coil, [-36, -14, 30, 80, -60, -30, 150, 146, 30, -40], { rise: 17.5, inv: 7, vy: 13, knock: 1, landRec: 17 }), amp: amp('SECOND SWALLOW', 'hard', 3, 15, 6, 90, [-30, 120, 20, 270], W.coil, HIGHKICK, { rise: 13, vy: 10, landRec: 10 }) },
+    },
+    super: { name: 'THOUSAND STEPS', ...mv(7, 18, 26, 30, 40, 0, [0, 114, 40, 185], W.coil, [-28, -4, 10, 90, -30, 30, 96, 94, -6, -12], { hold: 1, dash: 18, flurry: { hits: 13, every: 4, dmg: 13, finish: 78 } }) },
+  },
+  kaen: {
+    name: 'KAEN', style: 'FIRE AND ASH', from: 'THE BURNT GATE', stage: 'station', head: 'kaen', ui: '#ff3860',
+    hp: 1070, walk: 4.9, back: 4.1, jumpV: 18.8, jumpX: 6.6, gravity: 0.94,
+    build: { s: 1.03 },
+    idle: [16, 8, 24, 100, 44, 124, 46, -12, -28, -54], quote: 'I LEFT THE FIRE. IT FOLLOWED.', win: 'win1',
+    combos: combos(1, 'ppp:BRANDING:claw.hellclaw', 'ppk:CHARCOAL:claw.sweep', 'kpp:HORN DROP:claw.fang', 'pkp:SINGE:shin.elbow', 'kkk:PYRE WALK:-.roundhouse', 'Kpp:CRAWLING HEAT:claw.fang'),
+    stats: [3, 4, 3], ai: { far: 's', mid: ['f', 's'], near: ['d', 'f'], air: 'd', up: 'd' },
+    moves: make({ punch: { startup: 4, dmg: 44 }, punch2: { startup: 4, dmg: 46 }, kick: { startup: 7, dmg: 74 } }),
+    specials: {
+      s: { name: 'GROUND FIRE', ...mv(13, 3, 20, 64, 24, 5, null, W.over, [48, 34, 40, 30, 20, 20, 80, -24, 20, -70], { level: 'low', shot: { kind: 'crawl', speed: 7.6, y: 24, r: 28, hits: 1 } }), amp: amp('WILD GROUND', 'hard', 7, 3, 18, 88, null, W.over, [48, 34, 40, 30, 20, 20, 80, -24, 20, -70], { shot: { kind: 'crawl', speed: 13, y: 34, r: 36, hits: 1 } }) },
+      f: { name: 'ASH STEP', ...mv(17, 5, 18, 88, 0, 6, [0, 122, 50, 190], [30, 24, 40, 130, 40, 130, 74, -40, 20, -66], [34, 14, 94, 90, -60, 10, 64, -8, -46, -48], { warp: 1, inv: 13, vy: 10, knock: 1 }), amp: amp('OUT OF THE ASH', 'launch', 5, 6, 14, 52, WIDE, W.coil, UP) },
+      d: { name: 'FURNACE BREATH', ...mv(10, 26, 16, 32, 22, 2.2, [20, 178, 60, 215], [-22, -26, 20, 60, -10, 40, 30, -10, -20, -46], [22, 6, -40, -10, -60, -30, 50, -12, -34, -46], { breath: 1, hits: 3, every: 8, vy: 10, knock: 1 }), amp: amp('BACKFIRE', 'swap', 5, 6, 14, 70, [-10, 190, 20, 270], W.coil, [-26, -20, 150, 160, 150, 160, 40, -10, -30, -40]) },
+    },
+    super: { name: 'THE GATE OPENS', ...mv(14, 50, 16, 70, 34, 2, null, [30, 20, 30, 140, 30, 140, 60, -30, 10, -60], [-12, -20, 140, 160, -140, -160, 34, -6, -34, -24], { storm: 4, kind: 'hell', vy: 15 }) },
+  },
 };
 const ROSTER = Object.keys(CHARS);
 for (const c of Object.values(CHARS)) {
@@ -225,7 +293,7 @@ for (const c of Object.values(CHARS)) {
   c.moves.x.super = 1;
   const st = c.moves.sd; if (st.counter) st.counter = { ...st.counter, special: 1, amp: st.amp };
   for (const k of ['s', 'sf', 'sd']) if (c.moves[k].shot) c.moves[k].block = c.moves[k].amp.block = 10;
-  c.links = {}; // what each button does inside this fighter's combos
+  c.lifts = c.combos.filter(q => q.move.launch); c.links = {}; // what each button does inside this fighter's combos
   for (const q of c.combos) {
     q.levels = [...q.seq].map((tok, i) => {
       const ch = q.seq.slice(0, i + 1), last = i === q.seq.length - 1, h = !last && i ? q.hits[i - 1] : '-'; if (last) return q.move.level;

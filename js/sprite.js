@@ -157,10 +157,32 @@ function outfit(c, alt) { // builds the materials for one fighter, in its normal
     K.upper = (f, u, s, B) => { B[0] = Math.sin(u * 0.6 + f * 0.3) * 0.25; return A; }; K.fore = (f, u, s, B) => { const e = u + Math.sin(f * 1.3) * 1.2; if (e < 13) { B[0] = Math.sin(u * 0.7) * 0.25; return e > 11 ? A2 : A; } return u > 25 ? T : skin; }; K.fist = K.skin;
     K.thigh = (f, u, s, B) => { folds(u, f, B, 1.2); return P; }; K.shin = (f, u, s, B) => { if (u > 26) { B[0] = Math.sin((u + f * 0.4) * 1.5) * 0.4; return A; } folds(u, f, B, 1.3); return P; }; K.foot = () => P2; K.bead = () => T;
   }
+  if (id === 'ren') { // travelling coat over a light shirt, wide trousers, a katana
+    K.torso = (f, u, s, B) => { if (u > 4 && u < 11) { B[0] = u > 9.6 ? 0.5 : u < 5.2 ? -0.5 : 0; return Math.abs(s - 4) < 2.6 && f > 0 ? M : T; } folds(s, f, B, 0.7); if (u <= 4) return P; const c0 = s - 1, hw = 2.4 + Math.max(0, u - 20) * 0.2; if (f > 0 && Math.abs(c0) < hw) { B[1] = c0 * 0.05; return A2; } if (f > 0 && Math.abs(c0) < hw + 1.6) return T; B[0] += Math.sin(u * 0.4 + s * 0.4) * 0.14; return A; };
+    K.upper = (f, u, s, B) => { B[0] = Math.sin(u * 0.6 + f * 0.3) * 0.22; return A; }; K.fore = (f, u, s, B) => u < 14 ? u > 12.4 ? T : (B[0] = Math.sin(u * 0.7) * 0.2, A) : (B[0] = Math.sin((u + f * 0.4) * 1.5) * 0.35, P2); K.fist = (f, u) => u < 3 ? P2 : skin;
+    K.thigh = (f, u, s, B) => { folds(u, f, B, 1.2); if (Math.abs(f - 5) < 0.8) B[0] = -0.5; return s > 7 && u < 34 && Math.abs(f) < 6 ? A : P; }; K.shin = (f, u, s, B) => { if (u > 37) return P2; folds(u, f, B, 1.3); if (Math.abs(f - 5) < 0.8) B[0] = -0.5; return P; }; K.foot = () => P2;
+    const grip = ramp('#2c2440'), steel = ramp(L.metal, 0.75); K.blade = (f, u) => f < -0.2 ? glow : steel; K.grip = (f, u, s, B) => { B[0] = Math.floor(u / 2) % 2 ? 0.5 : -0.3; return grip; }; K.sheath = (f, u) => u < 3 || u > 46 ? M : grip; K.cloth = (f, u, s, B) => { B[0] = Math.sin(s * 3 + f * 2) * 0.25; return hair; };
+  }
+  if (id === 'sora') { // white sports top, dark trousers with a jade stripe, taped feet
+    K.torso = (f, u, s, B) => { if (u > 3 && u < 9) { B[0] = u > 7.8 ? 0.4 : 0; return A2; } if (u <= 3) { folds(s, f, B); return P; } if (u < 24) return skin; if (u < 26.5) return A2; if (f > 3 && u > 48 && Math.abs(s) < (u - 48) * 1.1 + 2) return skin; if (Math.abs(Math.abs(s) - 9 - (u - 40) * 0.2) < 1.3) return A2; if (f > 6 && Math.hypot(s, (u - 38) * 1.1) < 2.6) return T; B[1] = Math.sin(s * 0.7 + u * 0.4) * 0.12; return A; };
+    K.upper = (f, u) => u > 20 && u < 23 ? A2 : skin; K.fore = (f, u, s, B) => u > 15 ? (B[0] = Math.sin((u + f * 0.4) * 1.5) * 0.35, A) : skin; K.fist = (f, u) => u < 4 ? A : skin;
+    K.thigh = (f, u, s, B) => { folds(u, f, B, 0.9); return s > 5.5 && Math.abs(f) < 4 ? A2 : P; }; K.shin = (f, u, s, B) => { if (u > 31) { B[0] = Math.sin((u + f * 0.4) * 1.5) * 0.4; return u < 32.5 ? A2 : A; } folds(u, f, B, 1.1); return s > 4.5 && Math.abs(f) < 3.4 ? A2 : P; }; K.foot = (f, u, s) => f < 6 ? A : skin; K.cloth = (f, u, s, B) => { B[0] = Math.sin(s * 3 + f * 2) * 0.25; return hair; };
+  }
+  if (id === 'kaen') { // burnt armour that still glows inside, with a horned mask
+    const heat = (a, b) => Math.abs(Math.sin(a * 0.33 + Math.sin(b * 0.5) * 1.7) + Math.sin(b * 0.47 + a * 0.19)), burn = (a, b, X) => { const h = heat(a, b); return h < 0.07 ? glow : h < 0.17 ? glow2 : X; };
+    K.torso = (f, u, s, B) => { if (u > 4 && u < 13) { B[0] = Math.sin(u * 1.5 + s * 0.2) * 0.3; return A2; } if (u <= 4) return P; if (f > 0 && Math.abs(s) < 1 && u > 16) { B[0] = -0.5; return A; } if (u > 15 && u < 30 && Math.abs((u % 5) - 2.5) > 2) { B[0] = -0.4; return A; } if (u > 52) return M; B[1] = Math.sin(s * 0.5) * 0.12; return burn(u * 1.1, s * 1.2, A); };
+    K.upper = (f, u, s, B) => { if (u < 13) { B[0] = u % 6 < 1 ? -0.6 : 0; return u > 11 ? M : A2; } return burn(u, f * 2, A); }; K.fore = (f, u, s, B) => u < 5 ? A : u < 7 ? M : burn(u * 1.2 + 9, s * 2, A); K.fist = (f, u) => u > 7 ? glow2 : A;
+    K.thigh = (f, u, s, B) => { folds(u, f, B, 0.8); return s > 5 && u < 27 ? (B[0] = u % 7 < 1 ? -0.6 : 0, A2) : P; }; K.knee = K.metal; K.shin = (f, u, s, B) => u < 6 ? P : f > 1 ? burn(u * 1.1, s * 2, A) : (B[0] = 0, M); K.foot = (f, u) => u < -2 ? P2 : A;
+  }
   K.head = (f, u, s, B, r) => {
     const F = f / 14, U = u / 14, Q = s / 14;
     if (id === 'nyx') { // hood, metal plate and a mask over the mouth
       if (F > 0.45 && U > 0.27 && U < 0.52 && Math.abs(Q) < 0.42) return M; if (F > 0.18 && U > -0.14 && U < 0.42 + 0.08 * Math.cos(Q * 4)) return face(F, U, Q, K.mood) || skin; if (U <= -0.14 && F > -0.1) { B[0] = Math.sin(U * 16) * 0.2; return U > -0.2 ? A2 : T; } return A;
+    }
+    if (id === 'ren' || id === 'sora') { if (U > (id === 'ren' ? 0.46 : 0.4) + Q * Q * 0.12 || F < 0.02 - U * 0.1 && U > -0.45 && !(F > -0.28 && U < 0.1)) return K.hair(f, u, s, B); return F > 0.2 && face(F, U, Q, K.mood) || skin; }
+    if (id === 'kaen') { // bone mask: slanted burning eyes and a row of teeth
+      const a = Math.abs(Q), ey = U - 0.05 - (a - 0.4) * 0.45; if (F < 0.12 || U > 0.66) return U > 0.1 ? K.hair(f, u, s, B) : A2; if (a > 0.17 && a < 0.62 && Math.abs(ey) < 0.1) return K.mood === 'hurt' && Math.abs(ey) > 0.04 ? flat('#2a0c10') : Math.abs(ey) < 0.05 ? glow : glow2; if (a > 0.1 && a < 0.7 && Math.abs(ey) < 0.17) return flat('#1c0a10');
+      if (U < -0.4 && U > -0.74 && a < 0.42) return U > (K.mood === 'yell' ? -0.5 : -0.55) + Math.abs((a * 9) % 1 - 0.5) * 0.12 || U < -0.68 ? K.bone : K.mood === 'yell' ? glow2 : flat('#1c0a10'); if (a < 0.07 && U > 0.2 || a > 0.45 && U < -0.05 && U > -0.34 && Math.abs(a - 0.62 - U * 0.5) < 0.06) return A2; if (a < 0.07 && U < -0.1 && U > -0.26) B[0] = -0.4; return K.bone;
     }
     if (id === 'rivet') { // one glowing visor and a speaker grille
       const a = Math.abs(Q); if (F > 0.1 && U > -0.1 && U < 0.24) return U < -0.05 || U > 0.19 ? A2 : K.mood === 'hurt' ? (Math.floor(U * 40) & 1 ? glow2 : flat('#3a1810')) : a < 0.16 + (K.mood === 'yell' ? 0.5 : 0) || a > 0.3 && a < 0.55 ? glow : flat('#4c6420'); if (F > 0.25 && U < -0.36 && a < 0.44) return Math.floor(Q * 11 + 20) % 2 ? A2 : M; if (a < 0.1 && U > 0.24) return P2; if (U < -0.2 && F < 0.2) return A2; return A;
@@ -175,7 +197,7 @@ function outfit(c, alt) { // builds the materials for one fighter, in its normal
     else { const hl = id === 'kaito' ? 0.4 : 0.34; if (U > hl - 0.02 && U < hl + 0.27) { B[0] = (U - hl - 0.12) * 2; return K.band; } if (U >= hl + 0.27 || F < 0.02 - U * 0.1 && U > -0.45 && !(F > -0.28 && U < 0.1)) return K.hair(f, u, s, B); }
     return F > 0.2 && face(F, U, Q, K.mood) || skin;
   };
-  const a2 = Math.abs, hairShort = ramp(L.stubble || L.hair); K.ear = K.skin; K.L = L; return K;
+  const a2 = Math.abs, hairShort = ramp(L.stubble || L.hair); K.ear = K.skin; K.bone = ramp('#ece0c8'); K.horn = (f, u) => u > 9 ? ramp3 : A2; const ramp3 = ramp('#3a2026'); K.L = L; return K;
 }
 const LOOK = {
   kaito: { skin: '#d9925c', a: '#1d6f88', a2: '#e9ecf4', p: '#d3d9e8', p2: '#8f9bbd', trim: '#e2571c', metal: '#d8a030', hair: '#2b2338', glow: '#7ff4ff', glow2: '#2bb4d8', face: { iris: '#5c3418', lip: '#b8644a', brow: '#1c1420', thick: 0.08 }, alt: { a: '#a3222e', p: '#3d4258', p2: '#272a3c', trim: '#e8e4d8' } },
@@ -186,12 +208,16 @@ const LOOK = {
   ember: { skin: '#e2aa88', a: '#a81e30', a2: '#f2a434', p: '#4c1c34', p2: '#c83c20', trim: '#ffb030', metal: '#f2c050', hair: '#ff6a1c', glow: '#ffd870', glow2: '#ff6a20', face: { iris: '#c05010', lip: '#b82c38', brow: '#702010', calm: 1, thick: 0.05 }, alt: { a: '#20408c', a2: '#f4e8c0', p: '#1c2048', p2: '#5c2c80' } },
   rivet: { skin: '#8a949c', a: '#86a83a', a2: '#383c48', p: '#69727e', p2: '#f0ac20', trim: '#e8a820', metal: '#bcc4cc', hair: '#383c48', glow: '#e0ff70', glow2: '#ff8a34', face: { iris: '#000000', lip: '#000000', brow: '#000000' }, alt: { a: '#c05a2c', p: '#5c5450', p2: '#e8e4d8', glow: '#80f0ff' } },
   goh: { skin: '#dca67c', a: '#ece2c8', a2: '#9a5c2a', p: '#76543c', p2: '#46301f', trim: '#c4402c', metal: '#c89038', hair: '#f2f2f6', glow: '#ffe8a0', glow2: '#e8b45c', face: { iris: '#4c3420', lip: '#b87058', brow: '#ffffff', thick: 0.1, calm: 1 }, alt: { a: '#48566e', a2: '#d8b04c', p: '#2c3040', trim: '#48a070' } },
+  ren: { skin: '#dfa884', a: '#3f5fa8', a2: '#e6e8f0', p: '#3b3e52', p2: '#2a2c3c', trim: '#c8b468', metal: '#e4eaf6', hair: '#2a2c3e', glow: '#c4ceff', glow2: '#7c8cff', face: { iris: '#5060e0', lip: '#b06c5c', brow: '#1c1c2a', calm: 1, thick: 0.065 }, alt: { a: '#8c2434', a2: '#28242e', p: '#c8c4b8', p2: '#6c6458', hair: '#d8d4d0', trim: '#e8e4d8' } },
+  sora: { skin: '#c98e66', a: '#eef2f6', a2: '#16a868', p: '#2c3444', p2: '#1c2230', trim: '#f0c040', metal: '#d8e0e8', hair: '#3a2420', glow: '#a8ffd0', glow2: '#38d890', face: { iris: '#208850', lip: '#b85850', brow: '#2a1814', calm: 1, thick: 0.05 }, alt: { a: '#2c3040', a2: '#f08030', p: '#e8e4dc', p2: '#a89c90', hair: '#c88c40', trim: '#80e0ff' } },
+  kaen: { skin: '#3a2c30', a: '#4a3c44', a2: '#a01c34', p: '#30282f', p2: '#1e181e', trim: '#d8203c', metal: '#988c94', hair: '#46181f', glow: '#ffd890', glow2: '#ff5a34', face: { iris: '#ff6030', lip: '#803030', brow: '#200c10' }, alt: { a: '#dcd0bc', a2: '#2c4c8c', p: '#585868', p2: '#30303c', trim: '#3870d8', glow: '#c0f4ff', glow2: '#40a0ff', hair: '#2a3c60' } },
 };
 const SHAPE = { // proportions: arm, leg, chest, hip and waist thickness, shoulder width
   kaito: { arm: 1, leg: 1, chest: 1, waist: 1, hip: 1, sh: 19.5, s: 1, flare: 1 }, zara: { arm: 0.76, leg: 0.98, chest: 0.8, waist: 0.8, hip: 1.04, sh: 15.5, s: 0.97, flare: 1.12, fem: 1 },
   bruno: { arm: 1.42, leg: 1.22, chest: 1.3, waist: 1.3, hip: 1.22, sh: 26, s: 1.08, bare: 1 }, volt: { arm: 0.94, leg: 0.94, chest: 0.95, waist: 0.94, hip: 0.95, sh: 19, s: 1.02 },
   nyx: { arm: 0.78, leg: 0.92, chest: 0.82, waist: 0.8, hip: 0.98, sh: 15.8, s: 0.96, fem: 1 }, ember: { arm: 0.74, leg: 1, chest: 0.8, waist: 0.76, hip: 1.06, sh: 15.4, s: 0.98, flare: 1.35, fem: 1 },
   rivet: { arm: 1.34, leg: 1.26, chest: 1.26, waist: 1.1, hip: 1.1, sh: 26, s: 1.07 }, goh: { arm: 0.96, leg: 1.04, chest: 0.98, waist: 1.12, hip: 1.08, sh: 18.5, s: 0.97, flare: 1.15 },
+  ren: { arm: 0.98, leg: 1.02, chest: 0.98, waist: 0.96, hip: 1.02, sh: 19, s: 1.01, flare: 1.42 }, sora: { arm: 0.76, leg: 1.02, chest: 0.8, waist: 0.78, hip: 1.02, sh: 15.6, s: 0.97, flare: 0.98, fem: 1 }, kaen: { arm: 1.06, leg: 1.02, chest: 1.08, waist: 1, hip: 1, sh: 21.5, s: 1.03 },
 };
 
 // Works out the body in 3D from a pose. Everything is in game units, facing right, with the hip at (0, 0, 0).
@@ -221,7 +247,7 @@ function drawBody(ra, c, K, B, opt) {
     if (fl) { ra.cap(g, K.shin, l.a, V.add(l.a, f.U, 38 * k), 9 * q * k, 10.6 * q * fl * k, f, 3); ra.cap(g, K.shin, V.add(l.a, f.U, 34 * k), l.b, 5.4 * q * k, 4.6 * q * k, f, 1); }
     else { ra.cap(g, K.shin, l.a, l.b, 8 * q * k, 6 * q * k, f); ra.cap(g, K.shin, V.add(V.add(l.a, f.U, 9 * k), f.F, -4 * q * k), V.add(V.add(l.a, f.U, 24 * k), f.F, -2 * q * k), 7.6 * q * k, 5 * q * k, f); }
     if (K.knee) E(g, K.knee, { ...f, o: V.add(l.a, f.F, 3.5 * q * k) }, 0, 0, 0, 7 * q, 8 * q, 7.4 * q, 2);
-    const flatFoot = opt.floor !== undefined && l.b[1] - 8 * k < opt.floor + 6, toe = flatFoot ? 90 : L.shin + 86, d = B.dir(toe, 0.22, side), up = V.norm(V.cross(V.cross(d, f.U.map(v => -v)), d)), boot = id === 'rivet' ? 1.5 : id === 'bruno' || id === 'volt' ? 1.22 : id === 'goh' || id === 'nyx' || id === 'ember' ? 1.06 : 1, fr = { o: V.add(l.b, up, -3 * k), F: d, U: up, S: V.cross(d, up) };
+    const flatFoot = opt.floor !== undefined && l.b[1] - 8 * k < opt.floor + 6, toe = flatFoot ? 90 : L.shin + 86, d = B.dir(toe, 0.22, side), up = V.norm(V.cross(V.cross(d, f.U.map(v => -v)), d)), boot = id === 'rivet' ? 1.5 : id === 'bruno' || id === 'volt' ? 1.22 : id === 'kaen' ? 1.2 : id === 'goh' || id === 'nyx' || id === 'ember' || id === 'ren' ? 1.06 : 1, fr = { o: V.add(l.b, up, -3 * k), F: d, U: up, S: V.cross(d, up) };
     const heel = V.add(V.add(l.b, d, -3 * k), up, -3 * k), ball = V.add(V.add(l.b, d, 13 * k), up, -4.4 * k); ra.cap(g, K.foot, heel, ball, 5 * boot * k, 4.2 * boot * k, fr, 3); ra.cap(g, K.foot, l.b, ball, 4.8 * boot * k, 3.6 * boot * k, fr, 3);
     if (boot === 1) for (let i = -1; i <= 1; i++) ra.cap(g, K.foot, V.add(ball, fr.S, i * 2.6 * k), V.add(V.add(ball, d, 4.5 * k), fr.S, i * 2.8 * k), 2 * k, 1.6 * k, fr, 0.6); else ra.cap(g, K.foot, ball, V.add(ball, d, 4 * k), 5 * k, 4.4 * k, fr, 2);
   }
@@ -235,6 +261,8 @@ function drawBody(ra, c, K, B, opt) {
   }
   ra.cap(4, K.skin, at(chest, 53, 0, 0), V.add(head.o, head.U, -8 * k), 7.2 * Math.sqrt(H.arm) * k, 6.8 * Math.sqrt(H.arm) * k, chest); if (H.bare) ra.cap(4, K.skin, at(chest, 55, -2, 8), at(chest, 66, -1, 3), 5 * k, 5 * k, chest);
   drawHead3(ra, c, K, B, opt);
+  if (K.sheath) { const a = at(pel, 11, 9, 15), b = at(pel, -9, -40, 19), U = V.norm(V.sub(b, a)); if (!opt.bust) ra.cap(9, K.sheath, a, b, 2.9 * k, 2.3 * k, { o: a, U, F: [U[1], -U[0], 0], S: [0, 0, 1] }, 1); }
+  if (id === 'kaen') for (const s of [-1, 1]) { E(3, K.upper, chest, 54, -1, s * H.sh, 9.5, 7, 9.5, 2); ra.cap(3, K.horn, at(chest, 57, -2, s * (H.sh + 2)), at(chest, 68, -5, s * (H.sh + 7)), 3.2 * k, 0.7 * k, chest, 1); }
   for (const [g, A, side] of [[6, B.aF, -1], [7, B.aN, 1]]) { // arms
     const q = H.arm, u = A.up, f = A.fo, uf = u.fr, ff = f.fr, w = d => V.add(u.a, uf.U, d * k), y = d => V.add(f.a, ff.U, d * k);
     ra.ell(g, K.upper, V.add(w(1), uf.S, side * 0.5 * k), [uf.F, uf.U, uf.S], [9.6 * q * k, 10.5 * q * k, 9 * q * k], uf, 3); ra.cap(g, K.upper, w(4), u.b, 7.6 * q * k, 6.2 * q * k, uf, 3); ra.cap(g, K.upper, V.add(w(12), uf.F, 3 * q * k), V.add(w(21), uf.F, 2.4 * q * k), 6.4 * q * k, 5.4 * q * k, uf, 2); ra.cap(g, K.upper, V.add(w(9), uf.F, -3 * q * k), V.add(w(20), uf.F, -2.4 * q * k), 5.8 * q * k, 4.8 * q * k, uf, 2);
@@ -242,6 +270,9 @@ function drawBody(ra, c, K, B, opt) {
     const z = Math.sqrt(q) * (id === 'volt' ? 1.16 : id === 'rivet' ? 1.2 : 1.04), hf = { o: f.b, U: ff.U, F: ff.F, S: ff.S }, h = (d, fw, s) => V.add(V.add(V.add(f.b, ff.U, d * z * k), ff.F, fw * z * k), ff.S, s * z * k); // fist with fingers
     if (opt.open && opt.open(side)) { ra.ell(g, K.fist, h(4, 0, 0), [ff.F, ff.U, ff.S], [5.6 * z * k, 6 * z * k, 3.6 * z * k], hf, 2); for (let i = 0; i < 4; i++) ra.cap(g, K.fist, h(8, (i - 1.5) * 2.7, 0), h(15 - Math.abs(i - 1.4), (i - 1.5) * 3.6, 1.5), 1.7 * z * k, 1.3 * z * k, hf, 0.5); ra.cap(g, K.fist, h(4, -4, 1), h(9, -8, 2), 1.9 * z * k, 1.5 * z * k, hf, 1); }
     else { ra.ell(g, K.fist, h(5, 0, 0), [ff.F, ff.U, ff.S], [6 * z * k, 6.2 * z * k, 5.4 * z * k], hf, 2); for (let i = 0; i < 4; i++) ra.cap(g, K.fist, h(9.6, (i - 1.5) * 2.9, -2), h(9.2, (i - 1.5) * 2.8, 3.4), 2.1 * z * k, 1.9 * z * k, hf, 0.45); ra.cap(g, K.fist, h(4, -4.4, 4), h(8, -0.6, 5.2), 2 * z * k, 1.8 * z * k, hf, 0.6); }
+    if (K.blade && side > 0 && !opt.bust && !opt.bare) { // the katana, in line with the forearm and tipped a little forward
+      const o = h(5, 1, 1), U = V.norm(V.add(ff.U, ff.F, -0.2)), S = ff.S, F = V.norm(V.cross(S, U)), fr = { o, U, F, S }; ra.cap(10, K.grip, V.add(o, U, -9 * k), V.add(o, U, 9 * k), 2.3 * k, 2.2 * k, fr, 0.6); ra.ell(10, K.metal, V.add(o, U, 10 * k), [F, U, S], [5 * k, 1.4 * k, 4.4 * k], fr, 0.6); ra.cap(10, K.blade, V.add(o, U, 11 * k), V.add(V.add(o, U, 66 * k), F, 3 * k), 2.4 * k, 1.2 * k, fr, 0.6); B.tip = V.add(o, U, 62 * k);
+    }
   }
 }
 
@@ -250,7 +281,7 @@ function drawHead3(ra, c, K, B, opt) {
   E(hd, 3.5, -1, 0, 13.6, 12.6, 11.6); E(hd, -5, 4, 0, 9.2, 10.4, fem ? 7.8 : big ? 10.2 : 9, 4); E(hd, -12.4, 7.6, 0, fem ? 3.6 : 4.8, 3.6, fem ? 3.4 : 5, 4); // skull, jaw, chin
   if (id === 'rivet') { E(hd, 4, 6, 0, 8, 7, 11, 2); C(K.metal, [10, -2, 10], [21, -4, 11], 1.4, 1, 0.5); E(() => K.glow(), 22, -4, 11, 1.9, 1.9, 1.9, 0.5); for (const s of [-1, 1]) E(K.metal, 0, -1, s * 11, 5, 5, 2.4, 0.6); }
   else if (id !== 'bruno') { C(hd, [3, 11.6, 0], [-2.6, 14.4, 0], 1.5, fem ? 2 : 2.6, 2); E(hd, 5.4, 9.4, 0, 3.6, 2, 8.4, 3); } else { C(hd, [2, 11.8, 0], [-2, 13.6, 0], 2.4, 2.8, 2.5); E(hd, 5.6, 9.6, 0, 3.6, 2.4, 9, 3); }
-  if (id !== 'bruno' && id !== 'nyx' && id !== 'rivet') for (const s of [-1, 1]) E(K.ear, -0.5, -2.4, s * 11, 2.6, 4, 1.8, 0.6);
+  if (id !== 'bruno' && id !== 'nyx' && id !== 'rivet' && id !== 'kaen') for (const s of [-1, 1]) E(K.ear, -0.5, -2.4, s * 11, 2.6, 4, 1.8, 0.6);
   if (id === 'kaito') { // swept-back spikes and a topknot
     const tuft = [[11, 7, 0, 17, 13, 3], [13, 2, 5, 21, 3, 10], [13, 4, -5, 20, 9, -8], [14, -2, 2, 23, -4, 4], [13, -5, 7, 19, -13, 11], [12, -8, 0, 20, -17, 1], [9, -10, 6, 13, -20, 9], [5, -11, 7, 5, -20, 10], [0, -10, 7, -4, -17, 9], [9, -10, -6, 13, -20, -7], [11, 0, 9, 17, -2, 14], [3, -12, 0, 1, -21, 2]];
     for (const [a, b, s, a1, b1, s1] of tuft) C(K.hair, [a, b, s], [a1, b1, s1], 5, 0.7, 1.4);
@@ -268,6 +299,18 @@ function drawHead3(ra, c, K, B, opt) {
     const t = performance.now() / 95; for (let i = 0; i < 26; i++) { const a = i * 2.4, q = i / 26, f = -4 - Math.cos(a) * 7 - q * 5, s = Math.sin(a) * 9.6, u = 13 - q * 17, l = 9 + hash(i) * 9 + Math.sin(t + i * 1.9) * 3.4; if (f > 3 && u < 9) continue; C(K.hair, [u, f, s], [u + l * (u > 0 ? 1 : 0.35), f - 5 - q * 11 + Math.sin(t * 0.8 + i) * 1.6, s * 1.12], 5.2, 0.9, 1.3); }
     for (const s of [-1, 1]) E(K.metal, -7.5, -2, s * 11.6, 1.8, 2.8, 1.4, 0.5);
   }
+  if (id === 'ren') { // loose fringe and a tied tail
+    E(K.hair, 6.5, -4.5, 0, 12.4, 11, 12.8, 2); E(K.hair, 12, 3.5, 0, 9, 5, 9.6, 3); for (const s of [-1, 1]) C(K.hair, [8, -6, s * 9], [-6, -8, s * 9.6], 4.6, 2, 3);
+    for (const [a, b, s, a1, b1, s1, r] of [[13, 7, 3, 1.5, 14.4, 8.6, 3], [13.5, 8, 0, 5, 16, 2, 2.8], [13, 7, -4, 2.5, 14, -9, 3], [14, 2, 8, 9, 6, 14, 3.4], [16, -4, 4, 18, -14, 8, 4], [16, -4, -4, 18, -13, -7, 4], [4, 1, 11, -9, 3, 11.6, 2.4]]) C(K.hair, [a, b, s], [a1, b1, s1], r, 0.5, 2.6); E(K.metal, 11.5, -15.6, 0, 3, 2, 3, 0.5); C(K.hair, [12, -16, 0], [16, -21, 0], 3, 2.6, 1);
+  }
+  if (id === 'sora') { // smooth hair with a side fringe and a high ponytail
+    E(K.hair, 6.6, -3.6, 0, 11.6, 10.6, 12.2, 2); E(K.hair, 11.6, 4, 0, 8.6, 4.6, 9.4, 3);
+    for (const [a, b, s, a1, b1, s1, r] of [[13, 7.4, -3, 4.6, 12.6, 9.6, 3.2], [13, 7.4, -4, 5, 12.8, -8.6, 3], [5, 4, 10.6, -9, 5, 11, 1.9], [5, 4, -10.6, -9, 5, -11, 1.9]]) C(K.hair, [a, b, s], [a1, b1, s1], r, 0.6, 3); E(() => K.glow(), 13.6, -13.4, 0, 3.4, 2.6, 4, 0.5); C(K.hair, [14.6, -15, 0], [15, -22, 0], 4, 4.2, 1.5); C(K.hair, [15, -21, 0], [4, -27, 1], 4.2, 2.4, 2);
+  }
+  if (id === 'kaen') { // horns and a mane
+    for (const s of [-1, 1]) { C(K.horn, [10, 6, s * 6.5], [19, 9, s * 12], 3.4, 2.4, 1); C(K.horn, [19, 9, s * 12], [30, 5, s * 12.6], 2.4, 0.5, 1); }
+    for (let i = 0; i < 14; i++) { const a = i / 14 * 3.4 - 0.2, sd = i % 2 ? 1 : -1, u = 12 - a * 7.4; C(K.hair, [u, -7 - Math.sin(a) * 3, sd * (3 + i % 3 * 3)], [u + 3 - a * 5, -19 - hash(i) * 6, sd * (4 + i % 3 * 3.6)], 5, 0.8, 1.6); }
+  }
   if (id === 'goh') { // long beard, moustache and eyebrows
     const w = Math.sin(performance.now() / 420) * 1.2; for (const [s, l, f] of [[0, 27, 7], [-3, 22, 6], [3, 22, 6], [-6, 14, 4.5], [6, 14, 4.5]]) C(K.hair, [-11, f, s], [-11 - l, f - 1.5 + w, s * 0.55], 4.4, 1, 2); for (const s of [-1, 1]) { C(K.hair, [-4.6, 11, s * 1.4], [-11, 9.6, s * 7], 1.9, 0.9, 1); C(K.hair, [5.4, 10.4, s * 3], [3.6, 9.6, s * 9.4], 1.7, 1.1, 0.8); C(K.hair, [-2, -5, s * 10], [-8, 0, s * 9.6], 3, 2, 1.5); }
     for (let i = 0; i < 15; i++) { const a = i / 15 * 6.283, p = at(B.chest, 48 + Math.cos(a) * 9, 9 - Math.cos(a) * 5, Math.sin(a) * 11); ra.ell(3, K.bead, p, [B.chest.F, B.chest.U, B.chest.S], [2.5 * k, 2.5 * k, 2.5 * k], B.chest, 0.4); }
@@ -280,12 +323,13 @@ const portraitCache = {};
 function portrait(id, w, h, scale, mood = '', alt = 0, face = 1) {
   const key = [id, w, h, scale, mood, alt, face].join(); if (portraitCache[key]) return portraitCache[key];
   const c = CHARS[id], ra = new Raster(w, h), K = outfit(c, alt), pose = c.idle.slice(); K.mood = mood; pose[0] = 4; pose[1] = 0; if (mood === 'yell') { pose[0] = 14; pose[1] = 2; }
-  const B = bones(c, pose, 0, 0), hd = B.head.o; ra.view(w * 0.47 - hd[0] * scale, h * (id === 'ember' ? 0.53 : 0.42) + hd[1] * scale, scale); drawBody(ra, c, K, B, { bust: 1 }); return portraitCache[key] = ra.shade(face < 0, { rim: rgb('#ffd9a0'), amb: 0.17, line: pack([14, 8, 22]) });
+  const B = bones(c, pose, 0, 0), hd = B.head.o; ra.view(w * 0.47 - hd[0] * scale, h * (id === 'ember' ? 0.53 : id === 'kaen' && scale > 3 ? 0.52 : 0.42) + hd[1] * scale, scale); drawBody(ra, c, K, B, { bust: 1 }); return portraitCache[key] = ra.shade(face < 0, { rim: rgb('#ffd9a0'), amb: 0.17, line: pack([14, 8, 22]) });
 }
 
 // ---------- a fighter on screen ----------
 const mixPose = (a, b, q) => a.map((v, i) => v + (b[i] - v) * q);
 const FLURRY = [[-32, -6, 30, 100, -40, -20, 4, -6, 108, 108], [-10, 4, 40, 110, 10, 100, 100, 84, -10, -20], [30, 12, 94, 92, -40, 60, 40, -10, -34, -44], [-34, -8, 20, 90, -50, -20, 2, -6, 122, 118], [26, 12, 10, 100, 94, 92, 46, -10, -40, -40]];
+const KICKS = [[-28, -4, 10, 90, -30, 30, 96, 94, -6, -12], [-18, -2, 30, 110, -10, 60, 84, 6, -4, -12], [-34, -8, 10, 90, -40, 20, 122, 118, -2, -10], [-18, -2, 30, 110, -10, 60, 80, -4, -4, -12], [-20, 0, 20, 90, -20, 40, 74, 70, -8, -16], [-18, -2, 30, 110, -10, 60, 84, 0, -4, -12]];
 class Tail { // a ribbon that swings: headbands, belts and hair
   constructor(n, len) { this.n = n; this.len = len; this.p = null; }
   step(x, y, face, wind) {
@@ -298,7 +342,7 @@ class FighterView {
   constructor(f, light) {
     this.f = f; this.ra = new Raster(300, 250).normals(); this.OX = 150; this.OY = 215; this.K = outfit(f.c, f.alt); this.light = light || { rim: rgb('#ffd9a0'), amb: 0.16, line: pack([14, 8, 22]) };
     this.pose = f.c.idle.slice(); this.vel = this.pose.map(() => 0); this.spin = 0; this.roll = 0; this.t = Math.floor(Math.random() * 60); this.flash = 0; this.trail = []; this.ghosts = []; this.lift = 0; this.base = 100;
-    this.tails = f.c.head === 'kaito' ? [new Tail(6, 7), new Tail(5, 7), new Tail(4, 6)] : f.c.head === 'zara' ? [new Tail(5, 7), new Tail(5, 6)] : f.c.head === 'nyx' ? [new Tail(8, 7), new Tail(6, 7)] : f.c.head === 'ember' ? [new Tail(5, 6), new Tail(4, 6)] : [];
+    this.tails = f.c.head === 'kaito' ? [new Tail(6, 7), new Tail(5, 7), new Tail(4, 6)] : f.c.head === 'zara' ? [new Tail(5, 7), new Tail(5, 6)] : f.c.head === 'nyx' ? [new Tail(8, 7), new Tail(6, 7)] : f.c.head === 'ember' ? [new Tail(5, 6), new Tail(4, 6)] : f.c.head === 'ren' ? [new Tail(6, 6), new Tail(5, 6)] : f.c.head === 'sora' ? [new Tail(7, 6), new Tail(6, 6)] : f.c.head === 'kaen' ? [new Tail(8, 7), new Tail(6, 7)] : [];
   }
   // The pose to move toward, and how quickly: [pose, speed]
   aim(w) {
@@ -323,13 +367,15 @@ class FighterView {
       case 'win': { this.mood = c.win === 'win1' ? 'yell' : ''; const p = POSES[c.win]; return [c.win === 'win1' ? [p[0] + b * 3, p[1], p[2] + Math.sin(this.t * 0.25) * 14, p[3] + Math.sin(this.t * 0.25) * 8, ...p.slice(4)] : p.map((v, i) => v + (i < 6 ? b * 2 : 0)), 0.16]; }
       case 'attack': {
         const m = f.move, rec = T - m.startup - m.active; this.mood = T > m.startup * 0.5 && rec < 5 && !m.counter ? 'yell' : '';
+        if (m.restand) return [T < 3 || !f.grabbing ? idle : f.grabbing.t < 11 ? POSES.hold : m.hit, 0.6];
         if (f.grabbing) return [f.grabbing.t < (m.slam ? 15 : 9) ? POSES.hold : f.grabbing.t > (m.slam ? 38 : 22) ? [50, 30, 50, 40, 40, 36, 60, -10, -30, -50] : POSES.lift, 0.5];
+        if (f.rush && c.id === 'sora') return [KICKS[Math.floor(f.rush.t / 4) % KICKS.length], 0.9];
         if (f.rush) return [FLURRY[Math.floor(f.rush.t / 5) % FLURRY.length], 0.85];
         if (T < m.startup) return T >= m.startup - 2 ? [m.hit, 0.6] : [m.wind, T < 3 ? 0.42 : 0.34];
         if (rec < 0) {
           const a = T - m.startup; if (m.spin) { this.spinTo = a * 0.62; this.lift = 10; return [[4, 4, 70, 70, -80, -80, 2, -30, 94, 92], 0.6]; }
           if (m === c.moves.sf && c.id === 'zara') return [[0, 0, 168, 176, 176, 184, 34, 30, -46, -40], 0.7];
-          if (m.field) return [m.hit.map((v, i) => v + (Math.random() - 0.5) * 26), 0.7]; if (m.storm) return [m.hit.map((v, i) => v + (i === 2 ? Math.sin(a) * 5 : 0)), 0.6];
+          if (m.rapid) return [KICKS[Math.floor(a / 5) % KICKS.length], 0.9]; if (m.breath) return [m.hit.map((v, i) => v + Math.sin(a * 0.9 + i) * 2.5), 0.6]; if (m.field) return [m.hit.map((v, i) => v + (Math.random() - 0.5) * 26), 0.7]; if (m.storm) return [m.hit.map((v, i) => v + (i === 2 ? Math.sin(a) * 5 : 0)), 0.6];
           return [m.hit.map((v, i) => v + (a > 2 && i < 2 ? 3 : 0)), a < 2 ? 0.95 : 0.4];
         }
         if (m.rise) return f.vy > -4 ? [m.hit, 0.5] : [POSES.jumpDown, 0.25];
@@ -353,15 +399,15 @@ class FighterView {
     let floor = Math.min(low(B.lN.lo.b), low(B.lF.lo.b)) - 7.4 * k; if (flatBody || this.roll) floor = Math.min(floor + (flatBody ? 3 : 0), B.head.o[1] - 13 * k, B.aN.fo.b[1] - 7, B.aF.fo.b[1] - 7, -12 * k * B.H.chest, B.chest.o[1] + B.chest.U[1] * 45 - 15 * B.H.chest);
     const air = f.y > 0 && f.state !== 'down', want = air ? Math.min(-floor, 90 * k) : -floor; this.base = air ? this.base + (want - this.base) * 0.4 : want; if (!air && Math.abs(this.base - want) > 0) this.base = want;
     this.floor = -this.base; const y = f.y + this.base + this.lift, G = p => [p[0], p[1] + y]; this.up = y;
-    this.J = { haN: G(V.add(B.aN.fo.b, B.aN.fo.fr.U, 8)), haF: G(V.add(B.aF.fo.b, B.aF.fo.fr.U, 8)), ftN: G(B.lN.lo.b), ftF: G(B.lF.lo.b), head: G(B.head.o), hip: G([0, 0, 0]), knot: G(B.at(B.head, f.c.head === 'nyx' ? -13 : 7, -14, 0)), belt: G(B.at(B.pel, 6, 11, 3)) };
+    this.J = { haN: G(V.add(B.aN.fo.b, B.aN.fo.fr.U, 8)), haF: G(V.add(B.aF.fo.b, B.aF.fo.fr.U, 8)), ftN: G(B.lN.lo.b), ftF: G(B.lF.lo.b), head: G(B.head.o), hip: G([0, 0, 0]), knot: G(B.at(B.head, { nyx: -13, kaen: -13, ren: 14, sora: 15 }[f.c.head] || 7, { ren: -19, sora: -20 }[f.c.head] || -14, 0)), belt: G(B.at(B.pel, 6, 11, 3)), tip: B.tip && f.c.head === 'ren' ? G(B.tip) : null };
   }
-  strikePoint() { const f = this.f, m = f.move, J = this.J, h = m.hit, foot = Math.max(h[7], h[9]) > 55 || m.spin, p = f.rush ? [J.haN, J.haF, J.ftN, J.ftF].sort((a, b) => b[0] - a[0])[0] : foot ? (h[9] > h[7] ? J.ftF : J.ftN) : Math.abs(h[2]) + h[3] > Math.abs(h[4]) + h[5] ? J.haN : J.haF; return { x: f.x + p[0] * f.face, y: p[1], foot, cx: f.x + J.hip[0] * f.face, cy: foot ? J.hip[1] : J.hip[1] + 45 }; }
+  strikePoint() { const f = this.f, m = f.move, J = this.J, h = m.hit, foot = Math.max(h[7], h[9]) > 55 || m.spin, p = f.rush ? [J.haN, J.haF, J.ftN, J.ftF].sort((a, b) => b[0] - a[0])[0] : foot ? (h[9] > h[7] ? J.ftF : J.ftN) : Math.abs(h[2]) + h[3] > Math.abs(h[4]) + h[5] ? J.tip || J.haN : J.haF; return { x: f.x + p[0] * f.face, y: p[1], foot, cx: f.x + J.hip[0] * f.face, cy: foot ? J.hip[1] : J.hip[1] + 45 }; }
   render() {
     if (!this.dirty && this.last) return this.last; this.dirty = false; const f = this.f, c = f.c, ra = this.ra, K = this.K, B = this.B; if (!B) this.build(); ra.clear(); K.mood = this.mood; ra.view(this.OX, this.OY - this.base * PX, PX);
-    const m = f.move, open = side => f.state === 'attack' && (m.shot || m.grab || m.pillar || m.counter || m.storm && side > 0) || c.id === 'goh' && f.state !== 'guard' && f.state !== 'block' || f.state === 'launch' || f.state === 'ko' || f.state === 'down' || f.state === 'win' && c.win === 'win1' || c.id === 'bruno' && f.state !== 'attack' && f.state !== 'guard';
+    const m = f.move, open = side => (c.id !== 'ren' || side < 0) && (f.state === 'attack' && (m.shot || m.grab || m.restand || m.pillar || m.counter || m.storm && side > 0) || c.id === 'goh' && f.state !== 'guard' && f.state !== 'block' || f.state === 'launch' || f.state === 'ko' || f.state === 'down' || f.state === 'win' && c.win === 'win1' || c.id === 'bruno' && f.state !== 'attack' && f.state !== 'guard');
     const local = p => [(p.x - f.x) * f.face, p.y - f.y - this.base - this.lift, 0]; // ribbons sit behind the body
     this.tails.forEach((t, n) => { if (!t.p) return; const z = n === 2 ? 20 : -6, mat = K.cloth; for (let i = 1; i < t.n; i++) { const a = local(t.p[i - 1]), b = local(t.p[i]); a[2] = b[2] = z; const d = V.norm(V.sub(b, a)); ra.cap(n === 2 ? 9 : 8, mat, a, b, 3.1 - i * 0.1, 3 - i * 0.1, { o: a, U: d, F: [0, 0, 1], S: [-d[1], d[0], 0] }, 1); } });
-    drawBody(ra, c, K, this.B, { floor: f.y > 0 && f.state !== 'down' ? undefined : this.floor, open }); this.last = ra.shade(f.face < 0, this.light);
+    drawBody(ra, c, K, this.B, { floor: f.y > 0 && f.state !== 'down' ? undefined : this.floor, open, bare: f.state === 'attack' && m && m.shot && !m.toss && f.t >= m.startup }); this.last = ra.shade(f.face < 0, this.light);
     if (this.flash > 0) { const x = ra.cx; x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.4; x.fillStyle = '#ffffff'; x.fillRect(0, 0, ra.w, ra.h); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; this.dirty = true; }
     return this.last;
   }
