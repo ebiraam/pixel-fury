@@ -1,17 +1,19 @@
-// The fighters. Each body is modelled from round 3D shapes, lit, and drawn into a small pixel sprite.
-const PX = 0.744;            // screen pixels per game unit
+// The fighters. Each body is modelled from round 3D shapes, then drawn like a comic: thick ink lines, flat colour and hard shadows.
+const PX = 0.744;            // screen units per game unit. The screen is 640 x 360 units
+const HD = 2;                // real pixels per screen unit
+const BW = 300, BH = 250; // the picture of one fighter, in screen units
+const FQ = { v: HD };         // how finely fighters are drawn: phones and slow computers use a lower number
 const RAD = Math.PI / 180;
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const pack = c => (255 << 24 | clamp(c[2], 0, 255) << 16 | clamp(c[1], 0, 255) << 8 | clamp(c[0], 0, 255)) >>> 0;
 const mix3 = (a, b, q) => [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q];
-const TONES = 8;
-const rampCache = {};
-function ramp(hex, gloss = 0) { // dark to light, shadows lean purple and highlights lean warm
+const rampCache = {}; let rampN = 1;
+function ramp(hex, gloss = 0) { // four flat colours: ink-dark, shadow, the colour itself, and light. Shadows lean purple, light leans warm
   const key = hex + gloss; if (rampCache[key]) return rampCache[key];
-  const b = rgb(hex), deep = [b[0] * 0.24 + 12, b[1] * 0.13 + 6, b[2] * 0.3 + 26], hot = mix3(b.map(v => v * 1.28 + 8), [255, 240, 200], gloss > 0.5 ? 0.8 : 0.3);
-  const steps = [[deep, 0.96], [deep, 0.74], [deep, 0.5], [deep, 0.25], [deep, 0.03], [hot, 0.3], [hot, 0.62], [hot, 1]];
-  const r = Uint32Array.from(steps, ([c, q]) => pack(mix3(b, c, q))); r.line = pack([deep[0] * 0.42, deep[1] * 0.42, deep[2] * 0.48]); r.gloss = gloss; return rampCache[key] = r;
+  const b = rgb(hex), sh = [b[0] * 0.56 + 4, b[1] * 0.44 + 2, b[2] * 0.62 + 14], deep = [b[0] * 0.24 + 6, b[1] * 0.16 + 3, b[2] * 0.3 + 18], hot = mix3(b.map(v => v * 1.12 + 8), [255, 244, 214], gloss > 0.5 ? 0.72 : 0.3);
+  const r = Uint32Array.from([deep, sh, b, hot], pack); r.line = pack([16, 9, 20]); r.gloss = gloss; r.n = rampN++; return rampCache[key] = r;
 }
+const lerpC = (a, b, q) => (255 << 24 | ((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * q) << 16 | ((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * q) << 8 | ((a & 255) + ((b & 255) - (a & 255)) * q)) >>> 0;
 const flat = hex => pack(rgb(hex)); // a colour that ignores the light
 const V = { add: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
   cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } };
@@ -20,8 +22,8 @@ const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.
 class Raster {
   constructor(w, h) {
     this.w = w; this.h = h; const n = w * h; this.Z = new Float32Array(n); this.X = new Float32Array(n); this.Y = new Float32Array(n); this.N = new Float32Array(n);
-    this.id = new Int16Array(n); this.g = new Uint8Array(n); this.cv = document.createElement('canvas'); this.cv.width = w; this.cv.height = h; this.cx = this.cv.getContext('2d');
-    this.img = this.cx.createImageData(w, h); this.px = new Uint32Array(this.img.data.buffer); this.prims = []; this.clear();
+    this.id = new Int16Array(n); this.g = new Uint8Array(n); this.mt = new Int32Array(n); this.cv = document.createElement('canvas'); this.cv.width = w; this.cv.height = h; this.cx = this.cv.getContext('2d');
+    this.img = this.cx.createImageData(w, h); this.px = new Uint32Array(this.img.data.buffer); this.prims = []; this.lines = []; this.clear();
   }
   normals() { this.nc = document.createElement('canvas'); this.nc.width = this.w; this.nc.height = this.h; this.nx = this.nc.getContext('2d'); this.ni = this.nx.createImageData(this.w, this.h); this.np = new Uint32Array(this.ni.data.buffer); return this; } // also keep which way every pixel faces, for the lights in gfx.js
   clear() { if (this.np) this.np.fill(0); this.id.fill(-1); this.g.fill(0); this.px.fill(0); this.prims.length = 0; this.x0 = this.w; this.y0 = this.h; this.x1 = 0; this.y1 = 0; }
@@ -60,33 +62,37 @@ class Raster {
       this.emit(y * this.w + x, c[2] + t, nx / n, ny / n, nz / n, id, g, k);
     }
   }
-  // Lights every pixel, picks a tone from its colour ramp, then draws outlines. flip mirrors the result.
-  shade(flip, light) {
-    const { w, h, Z, X, Y, N, id, px, prims, s } = this, m = flip ? -1 : 1, K = V.norm([-0.5 * m, -0.66, 0.6]), RM = V.norm([0.86 * m, -0.34, -0.1]), rim = light.rim, amb = light.amb, x0 = Math.max(1, this.x0 - 1), x1 = Math.min(w - 2, this.x1 + 1), y0 = Math.max(1, this.y0 - 1), y1 = Math.min(h - 2, this.y1 + 1);
-    const np = this.np, B = [0, 0]; // bump, set by materials: along the bone, and around it
+  // Gives every pixel one of a few flat colours, then draws the ink lines. flip mirrors the result. pen: how thick the lines are
+  shade(flip, light, pen = 1) {
+    const { w, h, Z, X, Y, N, id, px, prims, s, mt, g } = this, m = flip ? -1 : 1, K = V.norm([-0.5 * m, -0.7, 0.52]), RM = V.norm([0.9 * m, -0.3, -0.12]), rim = light.rim, x0 = Math.max(1, this.x0 - 1), x1 = Math.min(w - 2, this.x1 + 1), y0 = Math.max(1, this.y0 - 1), y1 = Math.min(h - 2, this.y1 + 1), np = this.np, B = [0, 0]; // B: bumps, set by the materials
+    const T1 = 0.2, T2 = 0.47, T3 = 0.93, soft = 0.02;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const i = y * w + x, o = y * w + (flip ? w - 1 - x : x);
-      if (id[i] < 0) { // outline just outside the body
-        const j = id[i - 1] >= 0 ? i - 1 : id[i + 1] >= 0 ? i + 1 : id[i - w] >= 0 ? i - w : id[i + w] >= 0 ? i + w : -1; if (j >= 0) { px[o] = light.line; if (np) np[o] = 0xff008080; } continue;
-      }
-      const p = prims[id[i]], z = Z[i]; let nx = X[i], ny = Y[i], nz = N[i];
+      const i = y * w + x; if (id[i] < 0) continue; const o = y * w + (flip ? w - 1 - x : x), p = prims[id[i]], z = Z[i]; let nx = X[i], ny = Y[i], nz = N[i];
       const f = p.fr, wx = (x + 0.5 - this.ox) / s - f.o[0], wy = -(y + 0.5 - this.oy) / s - f.o[1], wz = z / s - f.o[2];
       const lf = wx * f.F[0] + wy * f.F[1] + wz * f.F[2], lu = wx * f.U[0] + wy * f.U[1] + wz * f.U[2], ls = wx * f.S[0] + wy * f.S[1] + wz * f.S[2];
-      B[0] = B[1] = 0; const col = p.mat(lf, lu, ls, B); if (np) np[o] = (255 << 24 | (typeof col === 'number' ? 0 : (col.skin ? 128 : 0) + Math.min(127, col.gloss * 127 | 0)) << 16 | (ny * 127 + 128 & 255) << 8 | (nx * m * 127 + 128 & 255)) >>> 0; if (typeof col === 'number') { px[o] = col; continue; }
-      if (B[0] || B[1]) { nx += f.U[0] * B[0] + f.S[0] * B[1]; ny -= f.U[1] * B[0] + f.S[1] * B[1]; nz += f.U[2] * B[0] + f.S[2] * B[1]; }
-      const l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= l; ny *= l; nz *= l; if (np && (B[0] || B[1])) np[o] = (np[o] & 0xffff0000 | (ny * 127 + 128 & 255) << 8 | (nx * m * 127 + 128 & 255)) >>> 0;
-      const lam = nx * K[0] + ny * K[1] + nz * K[2]; let lit = 1;
-      if (lam > 0) for (let q = 1; q <= 5; q++) { const d = q * 2.1 * Math.max(1, s), j = Math.round(y + K[1] * d) * w + Math.round(x + K[0] * d); if (j > 0 && j < id.length && id[j] >= 0) { const over = Z[j] - (z + K[2] * d); if (over > 1.6 * s && over < 34 * s) { lit = 0.36; break; } } } // shadow from other body parts
-      let occ = 0, step = 0; const r2 = Math.max(2, Math.round(3 * s));
-      for (const j of [i - r2, i + r2, i - r2 * w, i + r2 * w]) if (id[j] >= 0) { const d = Z[j] - z; if (d > 3 * s) occ += d < 22 * s ? 0.1 : 0.04; }
-      const r3 = r2 * 3; for (const j of [i - r3, i + r3, i - r3 * w, i + r3 * w]) if (id[j] >= 0) { const d = Z[j] - z; if (d > 6 * s && d < 40 * s) occ += 0.045; } // wider, softer shade between body parts
-      for (const j of [i - 1, i + 1, i - w, i + w]) if (id[j] >= 0 && Z[j] - z > 5.5 * s) step = 1;
-      let v = amb + (0.5 - ny * 0.5) * 0.12 + Math.max(0, lam) * lit * 0.66 - occ; if (col.gloss) { const hz = Math.pow(Math.max(0, nx * K[0] * 0.6 + ny * K[1] * 0.6 + nz * 0.82), 18); v += hz * col.gloss * lit; }
-      if (step) { px[o] = col.line; continue; }
-      let c = col[clamp(Math.floor(v * TONES), 0, TONES - 1)];
-      const e = (1 - nz) * Math.max(0, nx * RM[0] + ny * RM[1] + nz * RM[2] + 0.12); if (e > 0.36) c = blend(c, rim, e > 0.55 ? 0.72 : 0.36);
+      B[0] = B[1] = 0; const col = p.mat(lf, lu, ls, B), num = typeof col === 'number'; mt[i] = num ? -1 : col.n; if (np) np[o] = (255 << 24 | (num ? 0 : (col.skin ? 128 : 0) + Math.min(127, col.gloss * 127 | 0)) << 16 | (ny * 127 + 128 & 255) << 8 | (nx * m * 127 + 128 & 255)) >>> 0; if (num) { px[o] = col; continue; }
+      if (B[0] || B[1]) { nx += (f.U[0] * B[0] + f.S[0] * B[1]) * 0.7; ny -= (f.U[1] * B[0] + f.S[1] * B[1]) * 0.7; nz += (f.U[2] * B[0] + f.S[2] * B[1]) * 0.7; const l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= l; ny *= l; nz *= l; }
+      const lam = nx * K[0] + ny * K[1] + nz * K[2]; let v = 0.34 + lam * 0.62;
+      if (lam > 0) for (let q = 1; q <= 4; q++) { const d = q * 3 * s, j = Math.round(y + K[1] * d) * w + Math.round(x + K[0] * d); if (j > 0 && j < id.length && id[j] >= 0) { const over = Z[j] - (z + K[2] * d); if (over > 2 * s && over < 30 * s) { v = Math.min(v, 0.36); break; } } } // a hard shadow from another part of the body
+      if (col.gloss > 0.3 && nx * K[0] * 0.55 + ny * K[1] * 0.55 + nz * 0.84 > 0.975) v = 1.2;
+      let c = v < T1 ? col[0] : v < T2 ? col[1] : v < T3 ? col[2] : col[3];
+      if (v > T1 - soft && v < T1 + soft) c = lerpC(col[0], col[1], (v - T1 + soft) / soft / 2); else if (v > T2 - soft && v < T2 + soft) c = lerpC(col[1], col[2], (v - T2 + soft) / soft / 2); else if (v > T3 - soft && v < T3 + soft) c = lerpC(col[2], col[3], (v - T3 + soft) / soft / 2);
+      if ((1 - nz) * Math.max(0, nx * RM[0] + ny * RM[1] + nz * RM[2] + 0.1) > 0.5) c = blend(c, rim, 0.6); // light from behind, as one clean shape
       px[o] = c;
     }
+    // ink: a stamp of soft-edged dots along every edge. Outside the body it is thick, inside it is thin
+    const ink = light.line & 0xffffff, dot = r => { const R = Math.ceil(r + 0.5), L = []; for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const q = clamp(r + 0.5 - Math.hypot(a, b), 0, 1); if (q > 0) L.push([a, b, q]); } return L; }, big = dot(1.15 * HD * pen), thin = dot(0.5 * HD * pen), fold = dot(0.28 * HD * pen), lines = this.lines; lines.length = 0;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const i = y * w + x; if (id[i] < 0) continue; const z = Z[i], a = i + 1, b = i + w; let e = 0;
+      if (id[i - 1] < 0 || id[a] < 0 || id[i - w] < 0 || id[b] < 0) e = 3;
+      else { let d = 0; for (const j of [i - 1, a, i - w, b]) { const q = Z[j] - z; if (q > d) d = q; if (q > 1.6 * s && g[j] !== g[i]) d = 99 * s; } if (d > 4.6 * s) e = 2; else if (mt[i] > 0 && (mt[a] > 0 && mt[a] !== mt[i] || mt[b] > 0 && mt[b] !== mt[i])) e = 1; }
+      if (e) lines.push(x, y, e);
+    }
+    for (let n = 0; n < lines.length; n += 3) { const x = lines[n], y = lines[n + 1], e = lines[n + 2]; for (const [a, b, q] of e === 3 ? big : e === 2 ? thin : fold) {
+      const X2 = x + a, Y2 = y + b; if (X2 < 0 || Y2 < 0 || X2 >= w || Y2 >= h) continue; const i = Y2 * w + X2, o = Y2 * w + (flip ? w - 1 - X2 : X2);
+      if (id[i] < 0) { if (e === 3) { const A = px[o] >>> 24, Q = q * 255 | 0; if (Q > A) { px[o] = (Q << 24 | ink) >>> 0; if (np && Q > 127) np[o] = 0xff008080; } } }
+      else if (e !== 3 || a * a + b * b < 2) px[o] = q >= 1 ? light.line : lerpC(px[o], light.line, q);
+    } }
     if (np) this.nx.putImageData(this.ni, 0, 0); this.cx.putImageData(this.img, 0, 0); return this.cv;
   }
 }
@@ -174,11 +180,17 @@ function outfit(c, alt) { // builds the materials for one fighter, in its normal
     K.upper = (f, u, s, B) => { if (u < 13) { B[0] = u % 6 < 1 ? -0.6 : 0; return u > 11 ? M : A2; } return burn(u, f * 2, A); }; K.fore = (f, u, s, B) => u < 5 ? A : u < 7 ? M : burn(u * 1.2 + 9, s * 2, A); K.fist = (f, u) => u > 7 ? glow2 : A;
     K.thigh = (f, u, s, B) => { folds(u, f, B, 0.8); return s > 5 && u < 27 ? (B[0] = u % 7 < 1 ? -0.6 : 0, A2) : P; }; K.knee = K.metal; K.shin = (f, u, s, B) => u < 6 ? P : f > 1 ? burn(u * 1.1, s * 2, A) : (B[0] = 0, M); K.foot = (f, u) => u < -2 ? P2 : A;
   }
+  if (id === 'morvane') { // a long black coat with a gold edge over old armour
+    K.torso = (f, u, s, B) => { if (u > 3 && u < 11) { B[0] = u > 9.6 ? 0.5 : 0; return f > 5 && Math.abs(s) < 5 ? M : T; } if (u <= 3) return P; const c0 = Math.abs(s - 1), hw = 3 + Math.max(0, u - 14) * 0.24; if (f > 0 && c0 < hw) { B[0] = (u % 8) < 1.2 ? -0.6 : 0; return c0 < 1 && u % 8 > 3 && u % 8 < 5 ? M : A2; } if (f > 0 && c0 < hw + 2) return M; B[0] = Math.sin(u * 0.4 + s * 0.4) * 0.14; return A; };
+    K.upper = (f, u, s, B) => { if (u < 12) { B[0] = u % 6 < 1 ? -0.7 : 0; return u > 10 ? M : A2; } B[0] = Math.sin(u * 0.6 + f * 0.3) * 0.2; return A; }; K.fore = (f, u, s, B) => u < 9 ? A : u < 11 ? M : (B[0] = u % 6 < 1 ? -0.6 : 0, A2); K.fist = (f, u) => u > 9 ? M : A2;
+    K.thigh = (f, u, s, B) => { folds(u, f, B, 1); return s > 3 && Math.abs(f - 1) < 7 ? A : P; }; K.knee = () => M; K.shin = (f, u, s, B) => { if (u < 8) return P; if (u < 10.5) return M; B[0] = u % 9 < 1 ? -0.5 : 0; return A2; }; K.foot = (f, u) => u < -2 ? P2 : A2; K.cloth = (f, u, s, B) => { B[0] = Math.sin(u * 0.7) * 0.25; return T; };
+  }
   K.head = (f, u, s, B, r) => {
     const F = f / 14, U = u / 14, Q = s / 14;
     if (id === 'nyx') { // hood, metal plate and a mask over the mouth
       if (F > 0.45 && U > 0.27 && U < 0.52 && Math.abs(Q) < 0.42) return M; if (F > 0.18 && U > -0.14 && U < 0.42 + 0.08 * Math.cos(Q * 4)) return face(F, U, Q, K.mood) || skin; if (U <= -0.14 && F > -0.1) { B[0] = Math.sin(U * 16) * 0.2; return U > -0.2 ? A2 : T; } return A;
     }
+    if (id === 'morvane') { if (U > 0.4 + Q * Q * 0.1 || F < 0.02 - U * 0.1 && U > -0.5) return K.hair(f, u, s, B); if (U < -0.62 && F > 0.1 || U < -0.3 && F < 0.3) return K.hair(f, u, s, B); return F > 0.2 && face(F, U, Q, K.mood) || skin; }
     if (id === 'ren' || id === 'sora') { if (U > (id === 'ren' ? 0.46 : 0.4) + Q * Q * 0.12 || F < 0.02 - U * 0.1 && U > -0.45 && !(F > -0.28 && U < 0.1)) return K.hair(f, u, s, B); return F > 0.2 && face(F, U, Q, K.mood) || skin; }
     if (id === 'kaen') { // bone mask: slanted burning eyes and a row of teeth
       const a = Math.abs(Q), ey = U - 0.05 - (a - 0.4) * 0.45; if (F < 0.12 || U > 0.66) return U > 0.1 ? K.hair(f, u, s, B) : A2; if (a > 0.17 && a < 0.62 && Math.abs(ey) < 0.1) return K.mood === 'hurt' && Math.abs(ey) > 0.04 ? flat('#2a0c10') : Math.abs(ey) < 0.05 ? glow : glow2; if (a > 0.1 && a < 0.7 && Math.abs(ey) < 0.17) return flat('#1c0a10');
@@ -212,16 +224,17 @@ const LOOK = {
   sora: { skin: '#c98e66', a: '#eef2f6', a2: '#16a868', p: '#2c3444', p2: '#1c2230', trim: '#f0c040', metal: '#d8e0e8', hair: '#3a2420', glow: '#a8ffd0', glow2: '#38d890', face: { iris: '#208850', lip: '#b85850', brow: '#2a1814', calm: 1, thick: 0.05 }, alt: { a: '#2c3040', a2: '#f08030', p: '#e8e4dc', p2: '#a89c90', hair: '#c88c40', trim: '#80e0ff' } },
   kaen: { skin: '#3a2c30', a: '#4a3c44', a2: '#a01c34', p: '#30282f', p2: '#1e181e', trim: '#d8203c', metal: '#988c94', hair: '#46181f', glow: '#ffd890', glow2: '#ff5a34', face: { iris: '#ff6030', lip: '#803030', brow: '#200c10' }, alt: { a: '#dcd0bc', a2: '#2c4c8c', p: '#585868', p2: '#30303c', trim: '#3870d8', glow: '#c0f4ff', glow2: '#40a0ff', hair: '#2a3c60' } },
 };
+LOOK.morvane = { skin: '#b9a7a4', a: '#2b2438', a2: '#4b4f66', p: '#26202e', p2: '#17121c', trim: '#8c1c34', metal: '#e0b040', hair: '#e8e4ea', glow: '#ffe28a', glow2: '#e0a030', face: { iris: '#e0a020', lip: '#7c5a60', brow: '#d8d2dc', thick: 0.09 }, alt: { a: '#e4dfd4', a2: '#6c7084', p: '#4c4654', trim: '#2c5c9c', hair: '#1c1826', metal: '#c0c8d8' } };
 const SHAPE = { // proportions: arm, leg, chest, hip and waist thickness, shoulder width
   kaito: { arm: 1, leg: 1, chest: 1, waist: 1, hip: 1, sh: 19.5, s: 1, flare: 1 }, zara: { arm: 0.76, leg: 0.98, chest: 0.8, waist: 0.8, hip: 1.04, sh: 15.5, s: 0.97, flare: 1.12, fem: 1 },
   bruno: { arm: 1.42, leg: 1.22, chest: 1.3, waist: 1.3, hip: 1.22, sh: 26, s: 1.08, bare: 1 }, volt: { arm: 0.94, leg: 0.94, chest: 0.95, waist: 0.94, hip: 0.95, sh: 19, s: 1.02 },
   nyx: { arm: 0.78, leg: 0.92, chest: 0.82, waist: 0.8, hip: 0.98, sh: 15.8, s: 0.96, fem: 1 }, ember: { arm: 0.74, leg: 1, chest: 0.8, waist: 0.76, hip: 1.06, sh: 15.4, s: 0.98, flare: 1.35, fem: 1 },
   rivet: { arm: 1.34, leg: 1.26, chest: 1.26, waist: 1.1, hip: 1.1, sh: 26, s: 1.07 }, goh: { arm: 0.96, leg: 1.04, chest: 0.98, waist: 1.12, hip: 1.08, sh: 18.5, s: 0.97, flare: 1.15 },
-  ren: { arm: 0.98, leg: 1.02, chest: 0.98, waist: 0.96, hip: 1.02, sh: 19, s: 1.01, flare: 1.42 }, sora: { arm: 0.76, leg: 1.02, chest: 0.8, waist: 0.78, hip: 1.02, sh: 15.6, s: 0.97, flare: 0.98, fem: 1 }, kaen: { arm: 1.06, leg: 1.02, chest: 1.08, waist: 1, hip: 1, sh: 21.5, s: 1.03 },
+  ren: { arm: 0.98, leg: 1.02, chest: 0.98, waist: 0.96, hip: 1.02, sh: 19, s: 1.01, flare: 1.42 }, sora: { arm: 0.76, leg: 1.02, chest: 0.8, waist: 0.78, hip: 1.02, sh: 15.6, s: 0.97, flare: 0.98, fem: 1 }, kaen: { arm: 1.06, leg: 1.02, chest: 1.08, waist: 1, hip: 1, sh: 21.5, s: 1.03 }, morvane: { arm: 1.14, leg: 1.08, chest: 1.16, waist: 1.06, hip: 1.04, sh: 23.5, s: 1.13 },
 };
 
 // Works out the body in 3D from a pose. Everything is in game units, facing right, with the hip at (0, 0, 0).
-function bones(c, pose, spin, roll) {
+function bones(c, pose, spin, roll, st = 0, far = '') { // st: how much the striking limb is stretched for a moment
   const H = SHAPE[c.head], k = H.s, cy = Math.cos(spin), sy = Math.sin(spin), cr = Math.cos(roll), sr = Math.sin(roll);
   const T = v => { const x = v[0] * cy + v[2] * sy, z = -v[0] * sy + v[2] * cy; return [x * cr + v[1] * sr, -x * sr + v[1] * cr, z]; };
   const frame = (o, lean, yaw) => { const a = lean * RAD, p = [Math.cos(a), -Math.sin(a), 0], C = Math.cos(yaw), S = Math.sin(yaw); return { o, U: T([Math.sin(a), Math.cos(a), 0]), F: T([p[0] * C, p[1] * C, S]), S: T([-p[0] * S, -p[1] * S, C]) }; };
@@ -231,8 +244,8 @@ function bones(c, pose, spin, roll) {
   const dir = (a, out, side) => { a *= RAD; const c0 = Math.cos(out), s0 = Math.sin(out) * side, q = 0.12; return T([Math.sin(a) * Math.cos(q) * c0 - Math.sin(q) * s0, -Math.cos(a) * c0, Math.sin(a) * Math.sin(q) * c0 + Math.cos(q) * s0]); };
   const limb = (a, d, len) => { const F0 = Math.abs(d[2]) > 0.9 ? [1, 0, 0] : V.norm(V.cross(T([0, 0, 1]), d)), S = V.cross(d, F0); const F = F0; return { a, b: V.add(a, d, len * k), fr: { o: a, U: d, F, S: S[2] < 0 ? S.map(v => -v) : S } }; };
   const B = { H, k, pel, chest, at, T };
-  const arm = (i, side) => { const sh = at(chest, 51, 0, side * H.sh), flex = clamp(Math.abs(pose[i + 1] - pose[i]) / 90, 0, 1), up = limb(sh, dir(pose[i], 0.1 + 0.26 * flex, side), 31), fo = limb(up.b, dir(pose[i + 1], -0.34 * flex, side), 29); return { up, fo, sh }; };
-  const leg = (i, side) => { const h = at(pel, 0, 0, side * 9 * H.hip), up = limb(h, dir(pose[i], 0.1, side), 46), lo = limb(up.b, dir(pose[i + 1], 0.02, side), 45); return { up, lo, h, shin: pose[i + 1] }; };
+  const arm = (i, side) => { const sh = at(chest, 51, 0, side * H.sh), flex = clamp(Math.abs(pose[i + 1] - pose[i]) / 90, 0, 1), z = 1 + (far === 'w' || far === (side > 0 ? 'n' : 'f') ? st : 0), up = limb(sh, dir(pose[i], 0.1 + 0.26 * flex, side), 31 * z), fo = limb(up.b, dir(pose[i + 1], -0.34 * flex, side), 29 * z); return { up, fo, sh }; };
+  const leg = (i, side) => { const h = at(pel, 0, 0, side * 9 * H.hip), z = 1 + (far === (side > 0 ? 'N' : 'F') ? st * 0.7 : 0), up = limb(h, dir(pose[i], 0.1, side), 46 * z), lo = limb(up.b, dir(pose[i + 1], 0.02, side), 45 * z); return { up, lo, h, shin: pose[i + 1] }; };
   B.aN = arm(2, 1); B.aF = arm(4, -1); B.lN = leg(6, 1); B.lF = leg(8, -1);
   const neck = at(chest, 57, 1, 0), tilt = pose[1] * 0.75 + pose[0] * 0.25; B.head = frame([0, 0, 0], tilt, 0.78 + tw * 0.25); B.neck = neck; B.head.o = V.add(V.add(neck, B.head.U, 17 * k), B.head.F, 3 * k); B.dir = dir; return B;
 }
@@ -247,7 +260,7 @@ function drawBody(ra, c, K, B, opt) {
     if (fl) { ra.cap(g, K.shin, l.a, V.add(l.a, f.U, 38 * k), 9 * q * k, 10.6 * q * fl * k, f, 3); ra.cap(g, K.shin, V.add(l.a, f.U, 34 * k), l.b, 5.4 * q * k, 4.6 * q * k, f, 1); }
     else { ra.cap(g, K.shin, l.a, l.b, 8 * q * k, 6 * q * k, f); ra.cap(g, K.shin, V.add(V.add(l.a, f.U, 9 * k), f.F, -4 * q * k), V.add(V.add(l.a, f.U, 24 * k), f.F, -2 * q * k), 7.6 * q * k, 5 * q * k, f); }
     if (K.knee) E(g, K.knee, { ...f, o: V.add(l.a, f.F, 3.5 * q * k) }, 0, 0, 0, 7 * q, 8 * q, 7.4 * q, 2);
-    const flatFoot = opt.floor !== undefined && l.b[1] - 8 * k < opt.floor + 6, toe = flatFoot ? 90 : L.shin + 86, d = B.dir(toe, 0.22, side), up = V.norm(V.cross(V.cross(d, f.U.map(v => -v)), d)), boot = id === 'rivet' ? 1.5 : id === 'bruno' || id === 'volt' ? 1.22 : id === 'kaen' ? 1.2 : id === 'goh' || id === 'nyx' || id === 'ember' || id === 'ren' ? 1.06 : 1, fr = { o: V.add(l.b, up, -3 * k), F: d, U: up, S: V.cross(d, up) };
+    const flatFoot = opt.floor !== undefined && l.b[1] - 8 * k < opt.floor + 6, toe = flatFoot ? 90 : L.shin + 86, d = B.dir(toe, 0.22, side), up = V.norm(V.cross(V.cross(d, f.U.map(v => -v)), d)), boot = id === 'rivet' ? 1.5 : id === 'bruno' || id === 'volt' ? 1.22 : id === 'kaen' || id === 'morvane' ? 1.2 : id === 'goh' || id === 'nyx' || id === 'ember' || id === 'ren' ? 1.06 : 1, fr = { o: V.add(l.b, up, -3 * k), F: d, U: up, S: V.cross(d, up) };
     const heel = V.add(V.add(l.b, d, -3 * k), up, -3 * k), ball = V.add(V.add(l.b, d, 13 * k), up, -4.4 * k); ra.cap(g, K.foot, heel, ball, 5 * boot * k, 4.2 * boot * k, fr, 3); ra.cap(g, K.foot, l.b, ball, 4.8 * boot * k, 3.6 * boot * k, fr, 3);
     if (boot === 1) for (let i = -1; i <= 1; i++) ra.cap(g, K.foot, V.add(ball, fr.S, i * 2.6 * k), V.add(V.add(ball, d, 4.5 * k), fr.S, i * 2.8 * k), 2 * k, 1.6 * k, fr, 0.6); else ra.cap(g, K.foot, ball, V.add(ball, d, 4 * k), 5 * k, 4.4 * k, fr, 2);
   }
@@ -262,6 +275,7 @@ function drawBody(ra, c, K, B, opt) {
   ra.cap(4, K.skin, at(chest, 53, 0, 0), V.add(head.o, head.U, -8 * k), 7.2 * Math.sqrt(H.arm) * k, 6.8 * Math.sqrt(H.arm) * k, chest); if (H.bare) ra.cap(4, K.skin, at(chest, 55, -2, 8), at(chest, 66, -1, 3), 5 * k, 5 * k, chest);
   drawHead3(ra, c, K, B, opt);
   if (K.sheath) { const a = at(pel, 11, 9, 15), b = at(pel, -9, -40, 19), U = V.norm(V.sub(b, a)); if (!opt.bust) ra.cap(9, K.sheath, a, b, 2.9 * k, 2.3 * k, { o: a, U, F: [U[1], -U[0], 0], S: [0, 0, 1] }, 1); }
+  if (id === 'morvane') for (const s of [-1, 1]) { E(3, K.upper, chest, 55, -1, s * (H.sh + 1), 11, 7.6, 10.5, 2); ra.cap(3, K.metal, at(chest, 60, 3, s * (H.sh - 6)), at(chest, 57, 3, s * (H.sh + 8)), 2.2 * k, 1.6 * k, chest, 1); } if (id === 'morvane') { ra.cap(3, K.cloth, at(chest, 58, -9, -14), at(chest, 58, -9, 14), 6 * k, 6 * k, chest, 3); }
   if (id === 'kaen') for (const s of [-1, 1]) { E(3, K.upper, chest, 54, -1, s * H.sh, 9.5, 7, 9.5, 2); ra.cap(3, K.horn, at(chest, 57, -2, s * (H.sh + 2)), at(chest, 68, -5, s * (H.sh + 7)), 3.2 * k, 0.7 * k, chest, 1); }
   for (const [g, A, side] of [[6, B.aF, -1], [7, B.aN, 1]]) { // arms
     const q = H.arm, u = A.up, f = A.fo, uf = u.fr, ff = f.fr, w = d => V.add(u.a, uf.U, d * k), y = d => V.add(f.a, ff.U, d * k);
@@ -311,6 +325,11 @@ function drawHead3(ra, c, K, B, opt) {
     for (const s of [-1, 1]) { C(K.horn, [10, 6, s * 6.5], [19, 9, s * 12], 3.4, 2.4, 1); C(K.horn, [19, 9, s * 12], [30, 5, s * 12.6], 2.4, 0.5, 1); }
     for (let i = 0; i < 14; i++) { const a = i / 14 * 3.4 - 0.2, sd = i % 2 ? 1 : -1, u = 12 - a * 7.4; C(K.hair, [u, -7 - Math.sin(a) * 3, sd * (3 + i % 3 * 3)], [u + 3 - a * 5, -19 - hash(i) * 6, sd * (4 + i % 3 * 3.6)], 5, 0.8, 1.6); }
   }
+  if (id === 'morvane') { // a crown of seven points, long white hair and a short beard
+    E(K.hair, 6, -5, 0, 12.8, 11.6, 13, 2); for (let i = 0; i < 9; i++) { const a = -1.9 + i * 0.475, f1 = -Math.cos(a) * 9 - 4, s1 = Math.sin(a) * 11; C(K.hair, [4, f1, s1], [-20 - hash(i) * 6, f1 - 6, s1 * 1.2], 4.6, 1.4, 2); }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, f1 = Math.cos(a) * 12.4 - 1.5, s1 = Math.sin(a) * 12.2; E(K.metal, 9.4, f1, s1, 3.6, 2.6, 3.6, 0.8); if (i % 2 === 0) C(K.metal, [10, f1, s1], [20 + (i === 0 ? 4 : 0), f1 * 1.08, s1 * 1.08], 2.6, 0.5, 0.8); } E(() => K.glow(), 11, 12, 0, 1.8, 2.2, 2.2, 0.4);
+    for (const s of [-1, 1]) { C(K.hair, [-4, 5, s * 9], [-14, 8, s * 5], 3, 2.2, 2); C(K.hair, [-4.8, 11.4, s * 1.4], [-9, 9.8, s * 6.4], 1.8, 0.9, 1); } C(K.hair, [-13, 8, 0], [-23, 8, 0], 4.4, 0.8, 2);
+  }
   if (id === 'goh') { // long beard, moustache and eyebrows
     const w = Math.sin(performance.now() / 420) * 1.2; for (const [s, l, f] of [[0, 27, 7], [-3, 22, 6], [3, 22, 6], [-6, 14, 4.5], [6, 14, 4.5]]) C(K.hair, [-11, f, s], [-11 - l, f - 1.5 + w, s * 0.55], 4.4, 1, 2); for (const s of [-1, 1]) { C(K.hair, [-4.6, 11, s * 1.4], [-11, 9.6, s * 7], 1.9, 0.9, 1); C(K.hair, [5.4, 10.4, s * 3], [3.6, 9.6, s * 9.4], 1.7, 1.1, 0.8); C(K.hair, [-2, -5, s * 10], [-8, 0, s * 9.6], 3, 2, 1.5); }
     for (let i = 0; i < 15; i++) { const a = i / 15 * 6.283, p = at(B.chest, 48 + Math.cos(a) * 9, 9 - Math.cos(a) * 5, Math.sin(a) * 11); ra.ell(3, K.bead, p, [B.chest.F, B.chest.U, B.chest.S], [2.5 * k, 2.5 * k, 2.5 * k], B.chest, 0.4); }
@@ -322,12 +341,23 @@ function drawHead3(ra, c, K, B, opt) {
 const portraitCache = {};
 function portrait(id, w, h, scale, mood = '', alt = 0, face = 1) {
   const key = [id, w, h, scale, mood, alt, face].join(); if (portraitCache[key]) return portraitCache[key];
-  const c = CHARS[id], ra = new Raster(w, h), K = outfit(c, alt), pose = c.idle.slice(); K.mood = mood; pose[0] = 4; pose[1] = 0; if (mood === 'yell') { pose[0] = 14; pose[1] = 2; }
-  const B = bones(c, pose, 0, 0), hd = B.head.o; ra.view(w * 0.47 - hd[0] * scale, h * (id === 'ember' ? 0.53 : id === 'kaen' && scale > 3 ? 0.52 : 0.42) + hd[1] * scale, scale); drawBody(ra, c, K, B, { bust: 1 }); return portraitCache[key] = ra.shade(face < 0, { rim: rgb('#ffd9a0'), amb: 0.17, line: pack([14, 8, 22]) });
+  const c = CHARS[id], S = scale * HD, ra = new Raster(w * HD, h * HD), K = outfit(c, alt), pose = c.idle.slice(); K.mood = mood; pose[0] = 4; pose[1] = 0; if (mood === 'yell') { pose[0] = 14; pose[1] = 2; }
+  const B = bones(c, pose, 0, 0), hd = B.head.o; ra.view(w * HD * 0.47 - hd[0] * S, h * HD * (id === 'ember' ? 0.53 : (id === 'kaen' || id === 'morvane') && scale > 3 ? 0.5 : 0.42) + hd[1] * S, S); drawBody(ra, c, K, B, { bust: 1 }); return portraitCache[key] = ra.shade(face < 0, { rim: rgb('#ffd9a0'), amb: 0.17, line: pack([16, 9, 20]) }, Math.min(1.9, 0.75 + scale * 0.2));
 }
 
 // ---------- a fighter on screen ----------
 const mixPose = (a, b, q) => a.map((v, i) => v + (b[i] - v) * q);
+const sideOf = m => m.hit ? Math.max(m.hit[7], m.hit[9]) > 70 ? (m.hit[9] > m.hit[7] ? 'F' : 'N') : Math.abs(m.hit[2] - 90) < 25 && Math.abs(m.hit[4] - 90) < 25 ? 'w' : Math.abs(m.hit[2] - 90) < Math.abs(m.hit[4] - 90) ? 'n' : 'f' : '';
+// Six drawings make an attack: dip, wind up, smear, hit (that one is the move itself), push and follow through. They are worked out from the two poses in moves.js.
+function strikeKeys(m, c) {
+  const W0 = m.wind, H0 = m.hit, limb = m.limb || sideOf(m), arm = limb === 'n' ? [2, 3] : limb === 'f' ? [4, 5] : limb === 'w' ? [2, 3, 4, 5] : limb === 'N' ? [6, 7] : limb === 'F' ? [8, 9] : [0, 1], arc = m.tech && m.tech.arc, sw = arm.map(i => H0[i] - W0[i]);
+  const dip = mixPose(c.idle, W0, 0.55); dip[0] += 5; dip[6] += 6; dip[7] -= 9; dip[9] -= 8; // knees bend first
+  const wind = W0.slice(); arm.forEach((i, n) => { wind[i] -= clamp(sw[n] * 0.1, -16, 16); }); wind[0] -= clamp((H0[0] - W0[0]) * 0.16, -8, 8); // a little further back than the move needs
+  const smear = mixPose(W0, H0, arc ? 0.72 : 0.6); smear[0] = H0[0]; smear[1] = H0[1]; for (const i of [6, 7, 8, 9]) if (!arm.includes(i)) smear[i] = H0[i];
+  const push = H0.slice(), after = H0.slice(); push[0] += 4; push[1] += 3; arm.forEach((i, n) => { const q = clamp(sw[n], -170, 170); push[i] += arc ? q * 0.07 : 0; after[i] += arc ? clamp(q * 0.3, -46, 46) : (i % 2 ? (limb === 'N' || limb === 'F' ? -48 : 26) : -14); });
+  after[0] += arc ? 8 : -4; after[1] += 4; const o = [2, 3, 4, 5].filter(i => !arm.includes(i)); for (const i of o) after[i] += (c.idle[i] - H0[i]) * 0.3;
+  return { dip, wind, smear, push, after, settle: mixPose(after, c.idle, 0.45) };
+}
 const FLURRY = [[-32, -6, 30, 100, -40, -20, 4, -6, 108, 108], [-10, 4, 40, 110, 10, 100, 100, 84, -10, -20], [30, 12, 94, 92, -40, 60, 40, -10, -34, -44], [-34, -8, 20, 90, -50, -20, 2, -6, 122, 118], [26, 12, 10, 100, 94, 92, 46, -10, -40, -40]];
 const KICKS = [[-28, -4, 10, 90, -30, 30, 96, 94, -6, -12], [-18, -2, 30, 110, -10, 60, 84, 6, -4, -12], [-34, -8, 10, 90, -40, 20, 122, 118, -2, -10], [-18, -2, 30, 110, -10, 60, 80, -4, -4, -12], [-20, 0, 20, 90, -20, 40, 74, 70, -8, -16], [-18, -2, 30, 110, -10, 60, 84, 0, -4, -12]];
 class Tail { // a ribbon that swings: headbands, belts and hair
@@ -340,9 +370,9 @@ class Tail { // a ribbon that swings: headbands, belts and hair
 }
 class FighterView {
   constructor(f, light) {
-    this.f = f; this.ra = new Raster(300, 250).normals(); this.OX = 150; this.OY = 215; this.K = outfit(f.c, f.alt); this.light = light || { rim: rgb('#ffd9a0'), amb: 0.16, line: pack([14, 8, 22]) };
+    this.f = f; this.q = FQ.v; this.ra = new Raster(Math.round(BW * this.q), Math.round(BH * this.q)).normals(); this.OX = 150 * this.q; this.OY = 215 * this.q; this.K = outfit(f.c, f.alt); this.light = light || { rim: rgb('#ffd9a0'), line: pack([16, 9, 20]) };
     this.pose = f.c.idle.slice(); this.vel = this.pose.map(() => 0); this.spin = 0; this.roll = 0; this.t = Math.floor(Math.random() * 60); this.flash = 0; this.trail = []; this.ghosts = []; this.lift = 0; this.base = 100;
-    this.tails = f.c.head === 'kaito' ? [new Tail(6, 7), new Tail(5, 7), new Tail(4, 6)] : f.c.head === 'zara' ? [new Tail(5, 7), new Tail(5, 6)] : f.c.head === 'nyx' ? [new Tail(8, 7), new Tail(6, 7)] : f.c.head === 'ember' ? [new Tail(5, 6), new Tail(4, 6)] : f.c.head === 'ren' ? [new Tail(6, 6), new Tail(5, 6)] : f.c.head === 'sora' ? [new Tail(7, 6), new Tail(6, 6)] : f.c.head === 'kaen' ? [new Tail(8, 7), new Tail(6, 7)] : [];
+    this.tails = f.c.head === 'kaito' ? [new Tail(6, 7), new Tail(5, 7), new Tail(4, 6)] : f.c.head === 'zara' ? [new Tail(5, 7), new Tail(5, 6)] : f.c.head === 'nyx' ? [new Tail(8, 7), new Tail(6, 7)] : f.c.head === 'ember' ? [new Tail(5, 6), new Tail(4, 6)] : f.c.head === 'ren' ? [new Tail(6, 6), new Tail(5, 6)] : f.c.head === 'sora' ? [new Tail(7, 6), new Tail(6, 6)] : f.c.head === 'kaen' ? [new Tail(8, 7), new Tail(6, 7)] : f.c.head === 'morvane' ? [new Tail(9, 9), new Tail(8, 9)] : [];
   }
   // The pose to move toward, and how quickly: [pose, speed]
   aim(w) {
@@ -371,44 +401,50 @@ class FighterView {
         if (f.grabbing) return [f.grabbing.t < (m.slam ? 15 : 9) ? POSES.hold : f.grabbing.t > (m.slam ? 38 : 22) ? [50, 30, 50, 40, 40, 36, 60, -10, -30, -50] : POSES.lift, 0.5];
         if (f.rush && c.id === 'sora') return [KICKS[Math.floor(f.rush.t / 4) % KICKS.length], 0.9];
         if (f.rush) return [FLURRY[Math.floor(f.rush.t / 5) % FLURRY.length], 0.85];
-        if (T < m.startup) return T >= m.startup - 2 ? [m.hit, 0.6] : [m.wind, T < 3 ? 0.42 : 0.34];
+        const K = m.keys || (m.keys = strikeKeys(m, c)), S = m.startup, turn = m.tech && m.tech.turn;
+        if (turn && T < S + 2) this.spinTo = Math.max(0.001, (T / (S + 1)) ** 1.4 * 6.283 * turn); // the whole body turns into the hit
+        if (m.tech && m.tech.flip && T >= S - 1 && rec < 6) this.roll = Math.min(1, (T - S + 1) / (m.active + 6)) * 6.283 * m.tech.flip;
+        if (m.tech && (m.tech.flip || m.tech.hop) && !m.air) this.lift = Math.max(0, Math.sin(clamp((T - S + 3) / (m.active + 9), 0, 1) * 3.14)) * (m.tech.hop || 44);
+        if (T < S) return T >= S - 1 ? [K.smear, 0.9] : T < Math.max(2, S * 0.3) ? [K.dip, 0.5] : [K.wind, 0.55]; // dip, wind up, then a smear into the hit
         if (rec < 0) {
-          const a = T - m.startup; if (m.spin) { this.spinTo = a * 0.62; this.lift = 10; return [[4, 4, 70, 70, -80, -80, 2, -30, 94, 92], 0.6]; }
-          if (m === c.moves.sf && c.id === 'zara') return [[0, 0, 168, 176, 176, 184, 34, 30, -46, -40], 0.7];
+          const a = T - S; if (m.spin) { this.spinTo = a * 0.62; this.lift = 10; return [[4, 4, 70, 70, -80, -80, 2, -30, 94, 92], 0.6]; }
+          if (m.orbit) return [m.hit.map((v, i) => v + (i > 3 && i < 6 ? Math.sin(a * 0.35) * 9 : 0)), 0.6]; if (m.leap) return [f.vy > 2 ? K.wind : m.hit, 0.5]; if (m.heal) return [m.hit.map((v, i) => v + (i === 3 ? Math.sin(a * 0.3) * 6 : 0)), 0.4];
+          if (m.wheel) return [[0, 0, 168, 176, 176, 184, 34, 30, -46, -40], 0.7];
           if (m.rapid) return [KICKS[Math.floor(a / 5) % KICKS.length], 0.9]; if (m.breath) return [m.hit.map((v, i) => v + Math.sin(a * 0.9 + i) * 2.5), 0.6]; if (m.field) return [m.hit.map((v, i) => v + (Math.random() - 0.5) * 26), 0.7]; if (m.storm) return [m.hit.map((v, i) => v + (i === 2 ? Math.sin(a) * 5 : 0)), 0.6];
-          return [m.hit.map((v, i) => v + (a > 2 && i < 2 ? 3 : 0)), a < 2 ? 0.95 : 0.4];
+          return a < 2 ? [m.hit, 0.97] : [K.push, 0.4];
         }
         if (m.rise) return f.vy > -4 ? [m.hit, 0.5] : [POSES.jumpDown, 0.25];
-        return rec < m.recovery * 0.3 ? [m.hit, 0.3] : [f.crouching ? POSES.crouch : m.air ? POSES.jumpDown : idle, 0.24];
+        return rec < m.recovery * 0.42 ? [K.after, 0.36] : [f.crouching ? POSES.crouch : m.air ? POSES.jumpDown : rec < m.recovery * 0.66 ? mixPose(K.settle, idle, 0.5) : idle, 0.3];
       }
     }
     return [idle, 0.22];
   }
   step(w) {
-    this.t++;  const f = this.f, frozen = w && w.stop > 0 && !(f.state === 'attack' && f.move.super && f.t === 0);
+    this.t++;  const f = this.f, fresh = this.ft !== f.t || this.fs !== f.state, frozen = w && w.stop > 0 && !fresh; this.ft = f.t; this.fs = f.state;
     if (frozen) return; const [to, k] = this.aim(w), m = f.move;
     for (let i = 0; i < 10; i++) { this.vel[i] = (this.vel[i] + (to[i] - this.pose[i]) * k * 0.62) * (k > 0.8 ? 0.35 : 0.52); this.pose[i] += this.vel[i] + (to[i] - this.pose[i]) * k * 0.3; }
+    if (f.state === 'attack' && m && !f.grabbing && !f.rush && !m.spin && !m.rapid && !m.wheel && f.t === m.startup) { this.pose = m.hit.slice(); this.vel.fill(0); } // the hit always lands at full reach
     if (this.spinTo) this.spin = this.spinTo; else if (this.spin) { const full = Math.ceil(this.spin / 6.283 - 0.1) * 6.283; this.spin += Math.min(0.7, full - this.spin); if (full - this.spin < 0.05) this.spin = 0; }
-    const wheel = f.state === 'attack' && m === f.c.moves.sf && f.c.id === 'zara' && f.phase !== 'startup'; if (wheel && f.phase === 'active') this.roll = (f.t - m.startup) / m.active * 6.283; else if (this.roll) this.roll = this.roll > 5 ? 0 : 0;
+    const wheel = f.state === 'attack' && m.wheel && f.phase !== 'startup', flip = f.state === 'attack' && m.tech && m.tech.flip; this.st = f.state === 'attack' && !f.grabbing && !m.shot && !m.spin && (m.tech || m.dash) ? (f.t === m.startup - 1 ? 0.24 : f.t === m.startup ? 0.2 : f.t === m.startup + 1 ? 0.08 : 0) : 0; if (wheel && f.phase === 'active') this.roll = (f.t - m.startup) / m.active * 6.283; else if (!flip || f.t > m.startup + m.active + 5) this.roll = 0;
     this.dirty = true; const hot = f.state === 'attack' && (f.phase === 'active' || f.t >= m.startup - 2) && !m.shot && !m.field && !m.storm && !m.grab; this.hot = hot; this.build();
     if (hot && this.J) this.trail.unshift({ ...this.strikePoint(), age: 0 }); for (const q of this.trail) q.age++; this.trail = this.trail.filter(q => q.age < 8);
     if (this.tails.length) { const z = this.J, wd = 1 + Math.abs(f.vx) * 0.06, fx = f.x, fc = f.face, W = p => [fx + p[0] * fc, p[1]]; const h = W(z.knot); this.tails[0].step(h[0], h[1], fc, wd); this.tails[1].step(h[0], h[1] - 3, fc, wd * 0.8); if (this.tails[2]) { const b = W(z.belt); this.tails[2].step(b[0], b[1], -fc * 0.3, 0.5); } }
   }
   build() { // bones and height above the floor
-    const f = this.f, B = this.B = bones(f.c, this.pose, this.spin, this.roll), k = B.k, low = p => p[1], flatBody = Math.abs(this.pose[0]) > 50;
+    const f = this.f, B = this.B = bones(f.c, this.pose, this.spin, this.roll, this.st || 0, f.move && (f.move.limb || sideOf(f.move))), k = B.k, low = p => p[1], flatBody = Math.abs(this.pose[0]) > 50;
     let floor = Math.min(low(B.lN.lo.b), low(B.lF.lo.b)) - 7.4 * k; if (flatBody || this.roll) floor = Math.min(floor + (flatBody ? 3 : 0), B.head.o[1] - 13 * k, B.aN.fo.b[1] - 7, B.aF.fo.b[1] - 7, -12 * k * B.H.chest, B.chest.o[1] + B.chest.U[1] * 45 - 15 * B.H.chest);
     const air = f.y > 0 && f.state !== 'down', want = air ? Math.min(-floor, 90 * k) : -floor; this.base = air ? this.base + (want - this.base) * 0.4 : want; if (!air && Math.abs(this.base - want) > 0) this.base = want;
     this.floor = -this.base; const y = f.y + this.base + this.lift, G = p => [p[0], p[1] + y]; this.up = y;
-    this.J = { haN: G(V.add(B.aN.fo.b, B.aN.fo.fr.U, 8)), haF: G(V.add(B.aF.fo.b, B.aF.fo.fr.U, 8)), ftN: G(B.lN.lo.b), ftF: G(B.lF.lo.b), head: G(B.head.o), hip: G([0, 0, 0]), knot: G(B.at(B.head, { nyx: -13, kaen: -13, ren: 14, sora: 15 }[f.c.head] || 7, { ren: -19, sora: -20 }[f.c.head] || -14, 0)), belt: G(B.at(B.pel, 6, 11, 3)), tip: B.tip && f.c.head === 'ren' ? G(B.tip) : null };
+    this.J = { haN: G(V.add(B.aN.fo.b, B.aN.fo.fr.U, 8)), haF: G(V.add(B.aF.fo.b, B.aF.fo.fr.U, 8)), ftN: G(B.lN.lo.b), ftF: G(B.lF.lo.b), head: G(B.head.o), hip: G([0, 0, 0]), knot: G(B.at(B.head, { nyx: -13, kaen: -13, ren: 14, sora: 15, morvane: -26 }[f.c.head] || 7, { ren: -19, sora: -20, morvane: -13 }[f.c.head] || -14, 0)), belt: G(B.at(B.pel, 6, 11, 3)), tip: B.tip && f.c.head === 'ren' ? G(B.tip) : null };
   }
-  strikePoint() { const f = this.f, m = f.move, J = this.J, h = m.hit, foot = Math.max(h[7], h[9]) > 55 || m.spin, p = f.rush ? [J.haN, J.haF, J.ftN, J.ftF].sort((a, b) => b[0] - a[0])[0] : foot ? (h[9] > h[7] ? J.ftF : J.ftN) : Math.abs(h[2]) + h[3] > Math.abs(h[4]) + h[5] ? J.tip || J.haN : J.haF; return { x: f.x + p[0] * f.face, y: p[1], foot, cx: f.x + J.hip[0] * f.face, cy: foot ? J.hip[1] : J.hip[1] + 45 }; }
+  strikePoint() { const f = this.f, m = f.move, J = this.J, l = m.limb || sideOf(m), foot = l === 'N' || l === 'F' || m.spin, p = f.rush ? [J.haN, J.haF, J.ftN, J.ftF].sort((a, b) => b[0] - a[0])[0] : m.spin ? J.ftF : l === 'F' ? J.ftF : l === 'N' ? J.ftN : l === 'H' ? J.head : l === 'f' ? J.haF : J.tip || J.haN; return { x: f.x + p[0] * f.face, y: p[1], foot, cx: f.x + J.hip[0] * f.face, cy: foot ? J.hip[1] : J.hip[1] + 45 }; }
   render() {
-    if (!this.dirty && this.last) return this.last; this.dirty = false; const f = this.f, c = f.c, ra = this.ra, K = this.K, B = this.B; if (!B) this.build(); ra.clear(); K.mood = this.mood; ra.view(this.OX, this.OY - this.base * PX, PX);
+    if (!this.dirty && this.last) return this.last; this.dirty = false; const f = this.f, c = f.c, ra = this.ra, K = this.K, B = this.B; if (!B) this.build(); ra.clear(); K.mood = this.mood; ra.view(this.OX, this.OY - this.base * PX * this.q, PX * this.q);
     const m = f.move, open = side => (c.id !== 'ren' || side < 0) && (f.state === 'attack' && (m.shot || m.grab || m.restand || m.pillar || m.counter || m.storm && side > 0) || c.id === 'goh' && f.state !== 'guard' && f.state !== 'block' || f.state === 'launch' || f.state === 'ko' || f.state === 'down' || f.state === 'win' && c.win === 'win1' || c.id === 'bruno' && f.state !== 'attack' && f.state !== 'guard');
     const local = p => [(p.x - f.x) * f.face, p.y - f.y - this.base - this.lift, 0]; // ribbons sit behind the body
-    this.tails.forEach((t, n) => { if (!t.p) return; const z = n === 2 ? 20 : -6, mat = K.cloth; for (let i = 1; i < t.n; i++) { const a = local(t.p[i - 1]), b = local(t.p[i]); a[2] = b[2] = z; const d = V.norm(V.sub(b, a)); ra.cap(n === 2 ? 9 : 8, mat, a, b, 3.1 - i * 0.1, 3 - i * 0.1, { o: a, U: d, F: [0, 0, 1], S: [-d[1], d[0], 0] }, 1); } });
-    drawBody(ra, c, K, this.B, { floor: f.y > 0 && f.state !== 'down' ? undefined : this.floor, open, bare: f.state === 'attack' && m && m.shot && !m.toss && f.t >= m.startup }); this.last = ra.shade(f.face < 0, this.light);
-    if (this.flash > 0) { const x = ra.cx; x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.4; x.fillStyle = '#ffffff'; x.fillRect(0, 0, ra.w, ra.h); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; this.dirty = true; }
+    this.tails.forEach((t, n) => { if (!t.p) return; const z = n === 2 ? 20 : -6, mat = K.cloth; for (let i = 1; i < t.n; i++) { const a = local(t.p[i - 1]), b = local(t.p[i]); a[2] = b[2] = z; const d = V.norm(V.sub(b, a)); ra.cap(n === 2 ? 9 : 8, mat, a, b, (3.1 - i * 0.1) * (c.head === 'morvane' ? 2 : 1), (3 - i * 0.1) * (c.head === 'morvane' ? 2 : 1), { o: a, U: d, F: [0, 0, 1], S: [-d[1], d[0], 0] }, 1); } });
+    drawBody(ra, c, K, this.B, { floor: f.y > 0 && f.state !== 'down' ? undefined : this.floor, open, bare: f.state === 'attack' && m && m.shot && !m.toss && f.t >= m.startup }); this.last = ra.shade(f.face < 0, this.light, this.q / HD);
+    if (this.flash > 0) { const x = ra.cx; x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.55; x.fillStyle = '#ffffff'; x.fillRect(0, 0, ra.w, ra.h); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; this.dirty = true; }
     return this.last;
   }
 }

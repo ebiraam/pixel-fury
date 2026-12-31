@@ -1,12 +1,12 @@
 # Pixel Fury
 
-A one-on-one fighting game for the browser, in pixel art like the arcade classics of the 1990s. Pick a fighter, learn the combos and beat the computer or a friend beside you.
+A one-on-one fighting game for the browser, drawn like a comic with thick ink lines and hard shadows. Pick a fighter, learn the strings and climb a tower to face its ruler, or fight a friend beside you.
 
-![Kaito lands the Rolling Tide combo on Zara at the carnival](images/fight.jpg)
+![Bruno catches Sora in the middle of a combo on Lantern Street](images/fight.jpg)
 
 ## Features
 
-- **Eleven fighters:**
+- **Eleven fighters and a final boss:**
   - Kaito is balanced, with waves and a rising strike.
   - Zara is fast and fights with her legs.
   - Bruno is a heavy grappler.
@@ -18,22 +18,22 @@ A one-on-one fighting game for the browser, in pixel art like the arcade classic
   - Ren fights with a katana and moves things by thought.
   - Sora has quick footwork and kicks faster than anyone.
   - Kaen burns the ground and steps through fire to appear behind you.
-- **66 combos:** six for each fighter, all different. They mix high, mid, low and overhead hits, so blocking one way is not enough.
-- **Specials and supers:** three special moves and one super each. Your power bar fills as you fight.
-- **Amplify:** spend power during a special to change how it ends. One for each fighter launches. The others hit harder, stun, switch sides or drain power.
-- **Launchers and air combos:** every fighter has their own launcher and overhead inside their combos. Knock your opponent up, then jump after them or hit them as they fall. Each hit lifts them less, so every combo ends.
-- **Combo breaker:** spend power to escape while you are being hit.
-- **Real defence:** a block button, flawless blocks that stop an attack, and special moves you can punish after blocking them.
-- **Throws:** forward or backward, and you can break out of one if you are quick. Spend power to throw in the middle of a combo and stand your opponent back up.
-- **Dashes:** forward to attack, back to get away.
-- **Stage objects:** spend power to throw a barrel, drum, chair or gas tank, or leap out of the corner.
-- **Four stages:** a harbor at sunset, a street carnival, a wrestling arena and a power station in the rain.
-- **Modern lighting on pixel art:** wet floors that reflect the fight, light beams, real shadows, glowing hits, mist, flying grit and motion blur. The menu can switch back to the classic look.
-- **Three ways to play:** arcade against the computer (easy, normal or hard), two players on one PC, or training with the combo list on screen.
-- **Keyboard, controller or touch.**
+  - Morvane rules the towers. Finish one to play as Morvane.
+- **Towers:** three of them, with five, seven or nine fights before the boss. Every fighter has an ending.
+- **Four attack buttons:** light punch, heavy punch, light kick and heavy kick.
+- **More than 120 strings:** at least ten for each fighter. They mix high, mid, low and overhead hits, so blocking one way is not enough.
+- **Sixty special moves:** five for each fighter that nobody else has, done with two directions and an attack button. Every one can be amplified.
+- **Attack animations of their own** for every fighter.
+- **Launchers, air combos, combo throws and combo breakers.**
+- **Real defence:** a block button, flawless blocks, throw breaks, and special moves you can punish after blocking them.
+- **Stage objects:** throw one, or leap off one to get out of the corner.
+- **Eight stages:** a harbor, a carnival, an arena, a power station, a street of shops, rooftops at night, a subway platform and the top of the tower.
+- **Ways to play:** towers, one fight against the computer (four levels), two players on one device, or training that goes through every string and special.
+- **Settings:** change every key and controller button, the volume, the lighting and more.
+- **Keyboard, controller or touch.** On a phone, turn it sideways and add the page to your home screen to play in full screen.
 - **Everything made by code:** the fighters, stages, effects, sounds and music use no image or audio files.
 
-![Kaito starts his super move, Great Tsunami](images/super.jpg)
+![Sora starts the super move Thousand Steps](images/super.jpg)
 
 ## Play
 
@@ -43,32 +43,35 @@ To keep your own copy, click **Code > Download ZIP** on this page, unzip it and 
 
 ## Controls
 
-| Action | Player 1 | Player 2 | Controller (Xbox names) |
-|---|---|---|---|
-| Move, jump, crouch | W A S D | Arrow keys | Stick or D-pad |
-| Punch | F | J | X |
-| Kick | G | K | Y |
-| Block (hold) | T | I | LB |
-| Special | H | L | B |
-| Super (full power bar) | R | U | RB |
-| Throw | E | O | LT |
-| Use a stage object | Q | ; | RT |
+You can change all of these in Settings.
 
-- **Specials:** press Special alone, with forward, or with down for three different moves.
-- **Combos:** press the next button as each hit lands. An easy first one with Kaito is punch, punch, kick.
-- **Amplify:** press Special again during a special. It costs 1 of your 4 power. The move list in the pause menu says what each one does.
-- **Combo breaker:** press Super while you are being hit. It costs 3 power. Supers cannot be broken.
-- **Launcher:** every fighter has at least one combo that ends in a launcher, such as Kaito's punch, kick, punch. Hold up to jump after your opponent. A punch while jumping straight up also launches.
-- **Overhead:** found inside combos, and every jump attack is one. It must be blocked standing.
-- **Combo throw:** press Throw in the middle of a combo to stand your opponent up and keep going. It costs 1 power and works once in each combo.
-- **Low:** down and Kick. It must be blocked crouching.
-- **High and mid:** standing punches are high and miss a crouching fighter. Kicks and most specials are mid and do not.
-- **Throw:** use it up close to beat blocking. Hold back to throw behind you. Press Throw as soon as you are grabbed to break free.
+| Action | Player 1 | Player 2 | PlayStation | Xbox |
+|---|---|---|---|---|
+| Move, jump, crouch | W A S D | Arrow keys | Stick or D-pad | Stick or D-pad |
+| Light punch | U | Numpad 4 | Square | X |
+| Heavy punch | I | Numpad 5 | Triangle | Y |
+| Light kick | J | Numpad 1 | Cross | A |
+| Heavy kick | K | Numpad 2 | Circle | B |
+| Block (hold) | Space | Numpad 0 | L2 | LT |
+| Grab | L | Numpad 3 | L1 | LB |
+| Amplify | O | Numpad 6 | R2 | RT |
+| Use a stage object | H | Numpad 7 | R1 | RB |
+| Easy special | E | Numpad 8 | L3 | LS |
+| Super | Q | Numpad 9 | R3 | RS |
+| Pause | P or Esc | Numpad + | Options | Menu |
+
+- **Strings:** press the next button as each hit lands. The move list shows them all, and how each hit must be blocked.
+- **Specials:** tap two directions and an attack button quickly, such as back, forward, light punch. The easy special button does them without the directions.
+- **Amplify:** press it during a special. It costs 1 of your 4 power.
+- **Super:** block and amplify together with all 4 power.
+- **Combo breaker:** block and amplify together while you are being hit. It costs 3 power. Supers cannot be broken.
+- **Launchers:** some strings throw your opponent into the air. Hold jump to follow. A punch while jumping straight up also launches.
+- **Combo throw:** press grab in the middle of a combo to stand your opponent up and keep going. It costs 1 power and works once in each combo.
+- **Grab:** use it up close to beat blocking. Hold back to throw behind you. Press grab as soon as you are caught to break free.
+- **Blocking:** low hits must be blocked crouching and overhead hits standing. High hits miss a crouching fighter.
 - **Dash:** tap forward or back twice.
-- **Flawless block:** press block just before a hit. You take no damage and the attacker is open. Tapping block over and over does not work.
-- **Punish:** special moves leave the attacker open when you block them, so hit back.
+- **Flawless block:** press block just before a hit. You take no damage and the attacker is open.
 - **Stage objects:** stand next to one and press the button. It costs 1 power.
-- **Other keys:** P or Esc to pause, M for sound.
 
 ## For developers
 
@@ -76,14 +79,19 @@ Plain JavaScript with no build step and no libraries. The fight runs at a fixed 
 
 | File | What it does |
 |---|---|
-| `js/data.js` | Poses, moves, damage and speed of each fighter |
+| `js/moves.js` | Poses and the building blocks for attacks |
+| `js/data.js` | Strings, specials, damage and speed of each fighter |
 | `js/sim.js` | Fight rules and the computer opponent |
-| `js/sprite.js` | Models the fighters in 3D and draws them as pixel art |
-| `js/stage.js` | The four stages |
+| `js/sprite.js` | Models the fighters in 3D and draws them in ink |
+| `js/stage.js` | The eight stages and their objects |
 | `js/fx.js` | Hits, energy, lightning and dust |
-| `js/gfx.js` | Lighting, reflections, glow and film colour with WebGL 2 |
+| `js/gfx.js` | Lighting, reflections and glow with WebGL 2 |
 | `js/audio.js` | Sounds and music |
-| `js/main.js` | Menus, controls, screen and game loop |
+| `js/input.js` | Buttons, their names and the saved settings |
+| `js/main.js` | Screens, towers, and what happens on every hit |
+| `js/view.js` | Draws a fight |
+| `js/menus.js` | Health bars and menus |
+| `js/controls.js` | Keyboard, controller, touch and the game loop |
 
 Run the checks with [Node.js](https://nodejs.org/):
 
