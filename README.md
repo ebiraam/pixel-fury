@@ -93,6 +93,8 @@ Plain JavaScript with no build step and no libraries. The fight runs at a fixed 
 | `js/menus.js` | Health bars and menus |
 | `js/controls.js` | Keyboard, controller, touch and the game loop |
 
+When you change a script, raise the `?v=` number in `index.html` so browsers load the new files together.
+
 Run the checks with [Node.js](https://nodejs.org/):
 
 ```
